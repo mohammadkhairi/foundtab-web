@@ -1,5 +1,5 @@
 import type { Step } from 'react-joyride'
-import { getStoredUserId } from '../../../hooks/useAuth'
+import { useUserPreferences } from '../../../contexts/UserPreferencesContext'
 
 export type TourModule = 'dashboard' | 'rawMaterials' | 'products' | 'purchases' | 'productions' | 'orders' | 'productionTemplates'
 
@@ -107,37 +107,14 @@ const TOUR_STEPS: Record<TourModule, Step[]> = {
   ],
 }
 
-function tourSeenKey(userId: string) {
-  return `ft-tour-seen-${userId}`
-}
-
-function loadSeenModules(): Set<TourModule> {
-  try {
-    const userId = getStoredUserId()
-    if (!userId) return new Set()
-    const raw = localStorage.getItem(tourSeenKey(userId))
-    if (!raw) return new Set()
-    return new Set(JSON.parse(raw) as TourModule[])
-  } catch {
-    return new Set()
-  }
-}
-
-function markSeen(module: TourModule) {
-  const userId = getStoredUserId()
-  if (!userId) return
-  const seen = loadSeenModules()
-  seen.add(module)
-  localStorage.setItem(tourSeenKey(userId), JSON.stringify([...seen]))
-}
-
 export function useOnboardingTour(module: TourModule) {
-  const seen = loadSeenModules()
-  const shouldRun = !seen.has(module)
+  const { loading, preferences, patchPreferences } = useUserPreferences()
+  const shouldRun = !loading && !preferences.toursSeen.includes(module)
   const steps = TOUR_STEPS[module] ?? []
 
   function onTourFinish() {
-    markSeen(module)
+    if (preferences.toursSeen.includes(module)) return
+    patchPreferences({ toursSeen: [...preferences.toursSeen, module] })
   }
 
   return { steps, shouldRun, onTourFinish }

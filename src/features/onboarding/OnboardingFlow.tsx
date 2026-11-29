@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { clearStoredToken, getStoredToken, getStoredUserId } from '../../hooks/useAuth'
+import { clearStoredToken, getStoredToken } from '../../hooks/useAuth'
 import { useAuth } from '../../hooks/useAuth'
+import { useUserPreferences } from '../../contexts/UserPreferencesContext'
 import { apiFetch } from '../../lib/api'
 import { usePushSubscription } from '../notifications/hooks/usePushSubscription'
 import AndroidInstallPrompt from '../pwa/components/AndroidInstallPrompt'
@@ -344,14 +345,6 @@ function NotificationsStep({ onNext }: { onNext: () => void }) {
   )
 }
 
-function onboardingDoneKey(userId: string) {
-  return `ft-onboarding-done-${userId}`
-}
-
-export function isOnboardingDone(userId: string): boolean {
-  return localStorage.getItem(onboardingDoneKey(userId)) === '1'
-}
-
 function hasOrgInToken(): boolean {
   const t = getStoredToken()
   if (!t) return false
@@ -364,17 +357,17 @@ function hasOrgInToken(): boolean {
 
 export default function OnboardingFlow() {
   const navigate = useNavigate()
+  const { patchPreferences } = useUserPreferences()
   const [step, setStep] = useState<OnboardingStep>('lang')
 
   function next(from: OnboardingStep) {
     const order: OnboardingStep[] = hasOrgInToken()
-      ? ['lang', 'pwa', 'notifications', 'done']  // skip org step for portal-created users
+      ? ['lang', 'pwa', 'notifications', 'done']
       : ['lang', 'org', 'pwa', 'notifications', 'done']
     const idx = order.indexOf(from)
     const nextStep = order[idx + 1] ?? 'done'
     if (nextStep === 'done') {
-      const userId = getStoredUserId()
-      if (userId) localStorage.setItem(onboardingDoneKey(userId), '1')
+      patchPreferences({ onboardingDone: true })
       navigate('/dashboard')
     } else {
       setStep(nextStep)
