@@ -24,8 +24,8 @@ jobs:
           set_env() {
             printf '%s' "$2" | vercel env add "$1" --environment=preview --force 2>&1 | grep -v 'deprecated' || true
           }
-          set_env VITE_API_URL          "https://foundtab-backend-staging.up.railway.app"
-          set_env VITE_APP_ENV          "staging"
+          set_env VITE_API_URL          "${{ secrets.STAGING_API_URL }}"
+          set_env VITE_APP_ENV          "${{ secrets.STAGING_APP_ENV }}"
           set_env VITE_VAPID_PUBLIC_KEY "${{ secrets.STAGING_VAPID_PUBLIC_KEY }}"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
