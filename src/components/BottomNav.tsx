@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { clearStoredToken } from '../hooks/useAuth'
+import { clearStoredToken, getStoredToken } from '../hooks/useAuth'
+import { apiFetch } from '../lib/api'
 import { useT } from '../hooks/useT'
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext'
 
@@ -331,7 +332,13 @@ export default function BottomNav() {
         {/* Sign out */}
         <div className="px-3 py-4 border-t border-brand-900 shrink-0">
           <button
-            onClick={() => { clearStoredToken(); navigate('/sign-in'); closeDrawer() }}
+            onClick={() => {
+              const tok = getStoredToken()
+              if (tok) void apiFetch('/api/v1/purchases/ocr-draft', { method: 'DELETE', token: tok }).catch(() => {})
+              clearStoredToken()
+              navigate('/sign-in')
+              closeDrawer()
+            }}
             className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-brand-600 hover:bg-white/5 hover:text-brand-400 transition-colors"
           >
             <LogoutIcon />

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { clearStoredToken, getStoredToken } from '../../hooks/useAuth'
+import { clearStoredToken, getStoredToken, getStoredUserId } from '../../hooks/useAuth'
 import { useAuth } from '../../hooks/useAuth'
 import { apiFetch } from '../../lib/api'
 import { usePushSubscription } from '../notifications/hooks/usePushSubscription'
@@ -344,10 +344,12 @@ function NotificationsStep({ onNext }: { onNext: () => void }) {
   )
 }
 
-const ONBOARDING_DONE_KEY = 'ft-onboarding-done'
+function onboardingDoneKey(userId: string) {
+  return `ft-onboarding-done-${userId}`
+}
 
-export function isOnboardingDone(): boolean {
-  return localStorage.getItem(ONBOARDING_DONE_KEY) === '1'
+export function isOnboardingDone(userId: string): boolean {
+  return localStorage.getItem(onboardingDoneKey(userId)) === '1'
 }
 
 function hasOrgInToken(): boolean {
@@ -371,7 +373,8 @@ export default function OnboardingFlow() {
     const idx = order.indexOf(from)
     const nextStep = order[idx + 1] ?? 'done'
     if (nextStep === 'done') {
-      localStorage.setItem(ONBOARDING_DONE_KEY, '1')
+      const userId = getStoredUserId()
+      if (userId) localStorage.setItem(onboardingDoneKey(userId), '1')
       navigate('/dashboard')
     } else {
       setStep(nextStep)
@@ -395,7 +398,12 @@ export default function OnboardingFlow() {
           ))}
         </div>
         <button
-          onClick={() => { clearStoredToken(); navigate('/sign-in') }}
+          onClick={() => {
+            const tok = getStoredToken()
+            if (tok) void apiFetch('/api/v1/purchases/ocr-draft', { method: 'DELETE', token: tok }).catch(() => {})
+            clearStoredToken()
+            navigate('/sign-in')
+          }}
           className="text-xs text-gray-400 hover:text-gray-600 transition-colors shrink-0"
         >
           Sign out

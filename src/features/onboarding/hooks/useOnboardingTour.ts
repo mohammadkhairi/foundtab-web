@@ -1,4 +1,5 @@
 import type { Step } from 'react-joyride'
+import { getStoredUserId } from '../../../hooks/useAuth'
 
 export type TourModule = 'dashboard' | 'rawMaterials' | 'products' | 'purchases' | 'productions' | 'orders' | 'productionTemplates'
 
@@ -106,11 +107,15 @@ const TOUR_STEPS: Record<TourModule, Step[]> = {
   ],
 }
 
-const TOUR_SEEN_KEY = 'ft-tour-seen'
+function tourSeenKey(userId: string) {
+  return `ft-tour-seen-${userId}`
+}
 
 function loadSeenModules(): Set<TourModule> {
   try {
-    const raw = localStorage.getItem(TOUR_SEEN_KEY)
+    const userId = getStoredUserId()
+    if (!userId) return new Set()
+    const raw = localStorage.getItem(tourSeenKey(userId))
     if (!raw) return new Set()
     return new Set(JSON.parse(raw) as TourModule[])
   } catch {
@@ -119,9 +124,11 @@ function loadSeenModules(): Set<TourModule> {
 }
 
 function markSeen(module: TourModule) {
+  const userId = getStoredUserId()
+  if (!userId) return
   const seen = loadSeenModules()
   seen.add(module)
-  localStorage.setItem(TOUR_SEEN_KEY, JSON.stringify([...seen]))
+  localStorage.setItem(tourSeenKey(userId), JSON.stringify([...seen]))
 }
 
 export function useOnboardingTour(module: TourModule) {

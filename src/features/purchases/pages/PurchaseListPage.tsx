@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Joyride, type EventData, STATUS } from 'react-joyride'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch } from '../../../lib/api'
@@ -39,12 +39,6 @@ export default function PurchaseListPage() {
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('purchases')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const [hasDraft, setHasDraft] = useState(false)
-
-  useEffect(() => {
-    setHasDraft(!!localStorage.getItem('foundtab_ocr_draft'))
-  }, [])
-
   function handleSearchChange(value: string) {
     setSearch(value)
     setPage(1)
@@ -129,30 +123,6 @@ export default function PurchaseListPage() {
           {t('purchases_scan')}
         </button>
       </header>
-
-      {/* Resume draft banner */}
-      {hasDraft && (
-        <div className="mx-4 mb-2 md:mx-6 md:mb-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-amber-800">Unfinished receipt scan</p>
-            <p className="text-xs text-amber-600">You have a scan in progress. Resume where you left off.</p>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => { localStorage.removeItem('foundtab_ocr_draft'); setHasDraft(false) }}
-              className="text-xs text-amber-500 hover:text-amber-700 px-2 py-1.5 rounded-lg transition-colors"
-            >
-              Discard
-            </button>
-            <button
-              onClick={() => navigate('/purchases/scan')}
-              className="text-sm font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              Resume →
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Mobile list */}
       <div className="p-4 md:hidden" data-tour="purchase-list">
