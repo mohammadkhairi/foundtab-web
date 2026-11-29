@@ -19,6 +19,19 @@ jobs:
       - name: Install Vercel CLI
         run: npm install -g vercel
 
+      - name: Ensure staging env vars on Vercel
+        run: |
+          set_env() {
+            printf '%s' "$2" | vercel env add "$1" --environment=preview --force 2>&1 | grep -v 'deprecated' || true
+          }
+          set_env VITE_API_URL          "https://foundtab-backend-staging.up.railway.app"
+          set_env VITE_APP_ENV          "staging"
+          set_env VITE_VAPID_PUBLIC_KEY "${{ secrets.STAGING_VAPID_PUBLIC_KEY }}"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
       - name: Deploy to Vercel (staging preview)
         id: deploy
         run: |
