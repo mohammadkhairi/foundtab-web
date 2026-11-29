@@ -25,7 +25,7 @@ jobs:
             printf '%s' "$2" | vercel env add "$1" --environment=production --force 2>&1 | grep -v 'deprecated' || true
           }
           set_env VITE_API_URL          "${{ secrets.PROD_API_URL }}"
-          set_env VITE_APP_ENV          "production"
+          set_env VITE_APP_ENV          "${{ secrets.PROD_APP_ENV }}"
           set_env VITE_VAPID_PUBLIC_KEY "${{ secrets.PROD_VAPID_PUBLIC_KEY }}"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
