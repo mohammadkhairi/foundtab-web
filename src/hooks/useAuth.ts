@@ -31,6 +31,12 @@ export function clearStoredToken(): void {
   localStorage.removeItem(TOKEN_KEY)
 }
 
+export function getStoredUserId(): string | undefined {
+  const t = getStoredToken()
+  if (!t) return undefined
+  return decodeJwt(t)?.sub
+}
+
 type AuthState = {
   token: string | undefined
   userId: string | undefined

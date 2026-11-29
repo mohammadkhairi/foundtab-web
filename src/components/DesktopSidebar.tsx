@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { clearStoredToken } from '../hooks/useAuth'
+import { clearStoredToken, getStoredToken } from '../hooks/useAuth'
+import { apiFetch } from '../lib/api'
 import { useT } from '../hooks/useT'
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext'
 
@@ -227,7 +228,12 @@ export default function DesktopSidebar() {
       {/* Sign out */}
       <div className="px-3 py-4 border-t border-brand-900">
         <button
-          onClick={() => { clearStoredToken(); navigate('/sign-in') }}
+          onClick={() => {
+            const tok = getStoredToken()
+            if (tok) void apiFetch('/api/v1/purchases/ocr-draft', { method: 'DELETE', token: tok }).catch(() => {})
+            clearStoredToken()
+            navigate('/sign-in')
+          }}
           className="flex items-center gap-2.5 px-3 py-2 w-full rounded-lg text-sm font-medium text-brand-600 hover:bg-white/5 hover:text-brand-400 transition-colors"
         >
           <LogoutIcon />

@@ -6,6 +6,7 @@ import { useFeatureFlags } from './contexts/FeatureFlagsContext'
 import SignInPage from './features/auth/pages/SignInPage'
 import SignUpPage from './features/auth/pages/SignUpPage'
 import OnboardingFlow, { isOnboardingDone } from './features/onboarding/OnboardingFlow'
+import { getStoredUserId } from './hooks/useAuth'
 import DashboardPage from './features/dashboard/pages/DashboardPage'
 import RawMaterialListPage from './features/rawMaterials/pages/RawMaterialListPage'
 import RawMaterialFormPage from './features/rawMaterials/pages/RawMaterialFormPage'
@@ -77,7 +78,8 @@ function ProtectedShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootRedirect() {
-  const onboardingDone = isOnboardingDone()
+  const userId = getStoredUserId()
+  const onboardingDone = userId ? isOnboardingDone(userId) : false
   return <Navigate to={onboardingDone ? '/dashboard' : '/onboarding'} replace />
 }
 
