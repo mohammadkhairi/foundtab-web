@@ -5,8 +5,8 @@ import DesktopSidebar from './components/DesktopSidebar'
 import { useFeatureFlags } from './contexts/FeatureFlagsContext'
 import SignInPage from './features/auth/pages/SignInPage'
 import SignUpPage from './features/auth/pages/SignUpPage'
-import OnboardingFlow, { isOnboardingDone } from './features/onboarding/OnboardingFlow'
-import { getStoredUserId } from './hooks/useAuth'
+import OnboardingFlow from './features/onboarding/OnboardingFlow'
+import { useUserPreferences } from './contexts/UserPreferencesContext'
 import DashboardPage from './features/dashboard/pages/DashboardPage'
 import RawMaterialListPage from './features/rawMaterials/pages/RawMaterialListPage'
 import RawMaterialFormPage from './features/rawMaterials/pages/RawMaterialFormPage'
@@ -78,9 +78,9 @@ function ProtectedShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootRedirect() {
-  const userId = getStoredUserId()
-  const onboardingDone = userId ? isOnboardingDone(userId) : false
-  return <Navigate to={onboardingDone ? '/dashboard' : '/onboarding'} replace />
+  const { loading, preferences } = useUserPreferences()
+  if (loading) return null
+  return <Navigate to={preferences.onboardingDone ? '/dashboard' : '/onboarding'} replace />
 }
 
 export default function App() {

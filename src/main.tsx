@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@ta
 import App from './App'
 import { LangProvider } from './contexts/LangContext'
 import { FeatureFlagsProvider } from './contexts/FeatureFlagsContext'
+import { UserPreferencesProvider } from './contexts/UserPreferencesContext'
 import { ApiError } from './lib/api'
 import './index.css'
 
@@ -32,9 +33,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <LangProvider>
       <QueryClientProvider client={queryClient}>
         <FeatureFlagsProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <UserPreferencesProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </UserPreferencesProvider>
         </FeatureFlagsProvider>
       </QueryClientProvider>
     </LangProvider>

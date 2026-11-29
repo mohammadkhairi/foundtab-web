@@ -5,6 +5,7 @@ import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
 import SearchableSelect from '../../../components/SearchableSelect'
 import UnitSelect from '../../../components/UnitSelect'
+import { useUserPreferences } from '../../../contexts/UserPreferencesContext'
 
 type OcrItem = {
   itemName: string
@@ -38,19 +39,7 @@ type RawMaterial = { id: string; name: string; baseUnit: string }
 
 type Phase = 'upload' | 'summary' | 'review' | 'confirm' | 'saving'
 
-const MAPPING_KEY = 'foundtab_receipt_mappings'
-
 const FEE_KEYWORDS = ['gst', 'sst', 'service charge', 'discount', 'rounding', 'fee', 'tax', 'charge']
-
-function getSupplierMemory(): Record<string, string> {
-  try { return JSON.parse(localStorage.getItem(MAPPING_KEY) ?? '{}') } catch { return {} }
-}
-
-function saveMapping({ supplierName, itemName, materialId }: { supplierName: string; itemName: string; materialId: string }) {
-  const mem = getSupplierMemory()
-  mem[`${supplierName}||${itemName.toLowerCase()}`] = materialId
-  try { localStorage.setItem(MAPPING_KEY, JSON.stringify(mem)) } catch {}
-}
 
 function fuzzyScore(query: string, target: string): number {
   const q = query.toLowerCase()
@@ -77,6 +66,7 @@ export default function OcrReviewPage() {
   const navigate = useNavigate()
   const { refreshToken } = useAuth()
   const t = useT()
+  const { preferences, patchPreferences } = useUserPreferences()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [phase, setPhase] = useState<Phase>('upload')
@@ -189,7 +179,7 @@ export default function OcrReviewPage() {
         receiptDate: result.receiptDate ?? '',
         totalAmount: result.totalAmount !== null ? String(result.totalAmount) : '',
       })
-      const memory = getSupplierMemory()
+      const memory = preferences.receiptNameMappings
       const supplierKey = result.supplierName?.toLowerCase() ?? ''
       const mapped = result.items.map((item): ReviewItem => {
         const exactMatch = materials.find(
@@ -319,7 +309,8 @@ export default function OcrReviewPage() {
       )
     } else {
       const mat = materials.find((m) => m.id === materialId)
-      saveMapping({ supplierName: fields.supplierName, itemName: item.itemName, materialId })
+      const mappingKey = `${fields.supplierName.toLowerCase()}||${item.itemName.toLowerCase()}`
+      patchPreferences({ receiptNameMappings: { ...preferences.receiptNameMappings, [mappingKey]: materialId } })
       setReviewItems((prev) =>
         prev.map((r, i) =>
           i === globalIdx
@@ -505,7 +496,8 @@ export default function OcrReviewPage() {
   function handleMaterialPanelClick(material: RawMaterial) {
     if (!currentUnmatchedItem) return
     const globalIdx = reviewItems.findIndex((r) => r === currentUnmatchedItem)
-    saveMapping({ supplierName: fields.supplierName, itemName: currentUnmatchedItem.itemName, materialId: material.id })
+    const mappingKey = `${fields.supplierName.toLowerCase()}||${currentUnmatchedItem.itemName.toLowerCase()}`
+    patchPreferences({ receiptNameMappings: { ...preferences.receiptNameMappings, [mappingKey]: material.id } })
     setReviewItems((prev) =>
       prev.map((r, i) =>
         i === globalIdx
