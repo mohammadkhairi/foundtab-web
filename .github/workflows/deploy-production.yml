@@ -16,22 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
       - name: Install Vercel CLI
         run: npm install -g vercel
 
-      - name: Authenticate Vercel CLI
-        run: |
-          mkdir -p /tmp/vercel-config
-          echo '${{ secrets.VERCEL_AUTH_JSON }}' > /tmp/vercel-config/auth.json
-
       - name: Deploy to Vercel (production)
-        run: vercel -Q /tmp/vercel-config deploy --prod --cwd .
+        run: vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
