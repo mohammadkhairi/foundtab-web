@@ -49,7 +49,7 @@ export default function MenuFormPage() {
         setName(item.name)
         setSku(item.sku ?? '')
         setPrice(item.price)
-        if (item.expiryDurationDays) setExpiryDurationDays(String(item.expiryDurationDays))
+        if (item.expiryDurationDays != null) setExpiryDurationDays(String(item.expiryDurationDays))
         setComponents(item.components.map((c) => ({
           productId: c.productId,
           name: productMap.get(c.productId)?.name ?? c.productId,
