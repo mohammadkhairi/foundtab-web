@@ -23,6 +23,7 @@ type Product = {
   unit: string
   imageUrl: string | null
   expiryDate: string | null
+  expiryDurationDays: number | null
 }
 
 const EMPTY: FormData ={ name: '', sku: '', salePrice: '', finishedGoodsUnit: 'pcs' }
@@ -75,8 +76,8 @@ export default function ProductFormPage() {
         if (p.expiryDate) {
           setExpiryDate(new Date(p.expiryDate).toISOString().slice(0, 16))
         }
-        if ((p as any).expiryDurationDays) {
-          setExpiryDurationDays(String((p as any).expiryDurationDays))
+        if (p.expiryDurationDays) {
+          setExpiryDurationDays(String(p.expiryDurationDays))
         }
         setLoading(false)
       })
