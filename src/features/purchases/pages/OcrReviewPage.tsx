@@ -419,35 +419,52 @@ export default function OcrReviewPage() {
       const validSplits = item.splits.filter((s) => s.mappedMaterialName.trim() && Number(s.quantity) > 0)
       if (validSplits.length > 0) {
         for (const s of validSplits) {
+          const splitName = s.mappedMaterialName.trim().toUpperCase()
+          if (!splitName) continue
           payloadItems.push({
             rawMaterialId: s.mappedMaterialId ?? undefined,
-            rawMaterialName: s.mappedMaterialName.toUpperCase(),
+            rawMaterialName: splitName,
             quantity: Number(s.quantity),
-            purchaseUnit: s.unit || item.unit,
+            purchaseUnit: (s.unit || item.unit || 'pcs').trim().slice(0, 20),
           })
           variantQueue.push({ names: [] })
         }
       } else {
+        const matName = item.mappedMaterialName.trim().toUpperCase()
+        if (!matName) continue
+        const receiptName = item.itemName.trim().toUpperCase()
+        const purchasedAs = receiptName && receiptName !== matName ? receiptName.slice(0, 200) : undefined
         payloadItems.push({
           rawMaterialId: item.mappedMaterialId ?? undefined,
-          rawMaterialName: item.mappedMaterialName.toUpperCase(),
-          ...(item.itemName.toUpperCase() !== item.mappedMaterialName.toUpperCase() ? { purchasedAs: item.itemName.toUpperCase() } : {}),
-          quantity: item.quantity,
-          purchaseUnit: item.unit,
-          ...(item.unitPrice !== null ? { pricePerUnit: item.unitPrice } : {}),
-          ...(item.totalPrice !== null ? { totalPrice: item.totalPrice } : {}),
+          rawMaterialName: matName.slice(0, 200),
+          ...(purchasedAs ? { purchasedAs } : {}),
+          quantity: item.quantity > 0 ? item.quantity : 1,
+          purchaseUnit: (item.unit || 'pcs').trim().slice(0, 20),
+          ...(item.unitPrice !== null && item.unitPrice >= 0 ? { pricePerUnit: item.unitPrice } : {}),
+          ...(item.totalPrice !== null && item.totalPrice >= 0 ? { totalPrice: item.totalPrice } : {}),
         })
         variantQueue.push({ names: item.pendingVariantNames })
       }
     }
 
+    // Validate receipt date — only send if it's a valid YYYY-MM-DD calendar date
+    const rawDate = fields.receiptDate.trim()
+    const isValidDate =
+      /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(rawDate) &&
+      (() => { const d = new Date(`${rawDate}T00:00:00`); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === rawDate })()
+    const receiptDate = isValidDate ? rawDate : undefined
+
+    // Guard totalAmount — reject NaN/negative
+    const parsedTotal = fields.totalAmount !== '' ? parseFloat(fields.totalAmount) : NaN
+    const totalAmount = !isNaN(parsedTotal) && parsedTotal >= 0 ? parsedTotal : undefined
+
     try {
       const draft = await apiFetch<{ id: string }>('/api/v1/purchases', {
         method: 'POST',
         body: JSON.stringify({
-          supplierName: fields.supplierName || undefined,
-          receiptDate: fields.receiptDate || undefined,
-          totalAmount: fields.totalAmount !== '' ? parseFloat(fields.totalAmount) : undefined,
+          supplierName: fields.supplierName.trim() || undefined,
+          receiptDate,
+          totalAmount,
           items: payloadItems,
         }),
         token: freshToken,
