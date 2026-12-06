@@ -3,6 +3,7 @@ import { clearStoredToken, getStoredToken } from '../hooks/useAuth'
 import { apiFetch } from '../lib/api'
 import { useT } from '../hooks/useT'
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext'
+import { usePWAInstall } from '../hooks/usePWAInstall'
 
 function HomeIcon() {
   return (
@@ -113,10 +114,19 @@ type NavGroup = {
   items: NavItem[]
 }
 
+function DownloadIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+    </svg>
+  )
+}
+
 export default function DesktopSidebar() {
   const t = useT()
   const navigate = useNavigate()
   const { isAccessible, isLocked } = useFeatureFlags()
+  const pwa = usePWAInstall()
 
   const NAV_GROUPS: NavGroup[] = [
     {
@@ -225,8 +235,22 @@ export default function DesktopSidebar() {
         })}
       </nav>
 
-      {/* Sign out */}
-      <div className="px-3 py-4 border-t border-brand-900">
+      {/* Install + Sign out */}
+      <div className="px-3 py-4 border-t border-brand-900 space-y-0.5">
+        {pwa.type === 'android' && (
+          <button
+            onClick={() => void pwa.install()}
+            className="flex items-center gap-2.5 px-3 py-2 w-full rounded-lg text-sm font-medium text-brand-400 hover:bg-white/5 hover:text-brand-200 transition-colors"
+          >
+            <DownloadIcon />
+            Install App
+          </button>
+        )}
+        {pwa.type === 'ios' && (
+          <div className="px-3 py-2 text-xs text-brand-600 leading-snug">
+            Tap <span className="font-semibold">Share</span> → <span className="font-semibold">Add to Home Screen</span> to install
+          </div>
+        )}
         <button
           onClick={() => {
             const tok = getStoredToken()

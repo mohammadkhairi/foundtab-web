@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
-import { apiFetch, ApiError } from '../../../lib/api'
-import { env } from '../../../config/env'
 import { useT } from '../../../hooks/useT'
 
 type ExportType = 'purchases' | 'stock-movements' | 'orders' | 'productions'
@@ -48,22 +46,26 @@ export default function DataExportPage() {
     setExporting(true)
     setError(null)
     try {
-      // Backend returns a signed download URL
-      const result = await apiFetch<{ url: string }>(
-        `/api/v1/export?type=${selected}&from=${range.from}&to=${range.to}`,
-        { token: freshToken },
-      )
-      // Trigger browser download
-      const a = document.createElement('a')
-      a.href = result.url.startsWith('http') ? result.url : `${env.VITE_API_URL}${result.url}`
-      a.download = `foundtab-${selected}-${range.from}-${range.to}.csv`
-      a.click()
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message)
-      } else {
-        setError(t('export_error'))
+      const params = new URLSearchParams({ type: selected, from: range.from, to: range.to })
+      const res = await fetch(`/api/v1/export?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${freshToken}` },
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({})) as { message?: string }
+        setError(json.message ?? t('export_error'))
+        return
       }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `foundtab-${selected}-${range.from}-${range.to}.csv`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch {
+      setError(t('export_error'))
     } finally {
       setExporting(false)
     }

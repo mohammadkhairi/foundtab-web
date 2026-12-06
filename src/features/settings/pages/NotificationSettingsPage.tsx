@@ -124,14 +124,19 @@ export default function NotificationSettingsPage() {
         {/* Clear local data */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
           <div>
-            <p className="text-sm font-medium text-gray-900">Clear app data</p>
-            <p className="text-xs text-gray-500 mt-0.5">Clears cached drafts and local storage. Use after a DB reset.</p>
+            <p className="text-sm font-medium text-gray-900">Reset app cache</p>
+            <p className="text-xs text-gray-500 mt-0.5">Removes cached install prompts. Does not log you out.</p>
           </div>
           <button
-            onClick={() => { localStorage.clear(); window.location.reload() }}
+            onClick={() => {
+              localStorage.removeItem('ios-install-dismissed')
+              localStorage.removeItem('android-install-dismissed')
+              localStorage.removeItem('ft-onboarding-done')
+              window.location.reload()
+            }}
             className="w-full border border-red-200 text-red-500 font-medium py-2.5 rounded-xl text-sm hover:bg-red-50 transition-colors"
           >
-            Clear local storage
+            Muat semula apl
           </button>
         </div>
 

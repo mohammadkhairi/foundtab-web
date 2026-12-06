@@ -37,6 +37,7 @@ const TYPE_COLORS: Record<string, string> = {
   ORDER_OUT: 'text-purple-600',
   MANUAL_ADJUST: 'text-blue-600',
   WASTE: 'text-red-500',
+  WASTAGE: 'text-red-500',
 }
 
 const TYPE_BG: Record<string, string> = {
@@ -46,6 +47,7 @@ const TYPE_BG: Record<string, string> = {
   ORDER_OUT: 'bg-purple-50 text-purple-700',
   MANUAL_ADJUST: 'bg-blue-50 text-blue-700',
   WASTE: 'bg-red-50 text-red-700',
+  WASTAGE: 'bg-red-50 text-red-700',
 }
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -73,6 +75,7 @@ export default function StockMovementHistoryPage() {
     ORDER_OUT: t('stockMovements_orderOut'),
     MANUAL_ADJUST: t('stockMovements_manualAdjust'),
     WASTE: t('stockMovements_waste'),
+    WASTAGE: t('stockMovements_waste'),
   }
 
   const typeFilters = [
@@ -80,7 +83,7 @@ export default function StockMovementHistoryPage() {
     { value: 'PURCHASE', label: t('stockMovements_purchase') },
     { value: 'PRODUCTION_OUT', label: t('stockMovements_productionOut') },
     { value: 'MANUAL_ADJUST', label: t('stockMovements_manualAdjust') },
-    { value: 'WASTE', label: t('stockMovements_waste') },
+    { value: 'WASTAGE', label: t('stockMovements_waste') },
   ]
 
   function handleSearchChange(value: string) {

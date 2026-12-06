@@ -6,17 +6,17 @@ test.describe('Unauthenticated pages', () => {
     await page.waitForLoadState('domcontentloaded')
     const title = await page.title()
     expect(title).toContain('FoundTab')
-    const heading = page.locator('h1', { hasText: 'FoundTab' })
-    await expect(heading).toBeVisible({ timeout: 10_000 })
+    // Sign-in page uses an img logo, not an h1 heading
+    await expect(page.locator('img[alt="FoundTab"]')).toBeVisible({ timeout: 10_000 })
   })
 
   test('sign-up page loads with FoundTab heading', async ({ page }) => {
+    // /sign-up redirects to /sign-in — both should show the FoundTab logo
     await page.goto('/sign-up')
-    await page.waitForLoadState('domcontentloaded')
+    await page.waitForURL('**/sign-in**', { timeout: 10_000 })
     const title = await page.title()
     expect(title).toContain('FoundTab')
-    const heading = page.locator('h1', { hasText: 'FoundTab' })
-    await expect(heading).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('img[alt="FoundTab"]')).toBeVisible({ timeout: 10_000 })
   })
 
   test('root path redirects unauthenticated user to /sign-in', async ({ page }) => {

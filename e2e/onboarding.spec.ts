@@ -32,7 +32,13 @@ test.describe('Onboarding flow', () => {
 
   test('org step blocks submission when business name is empty', async ({ page }) => {
     await signInOnly(page)
-    await page.evaluate(() => localStorage.removeItem('ft-onboarding-done'))
+    // The test user already has an org, so the org step is skipped by hasOrgInToken().
+    // Store a fake JWT (no orgId) so the flow includes the org step.
+    await page.evaluate(() => {
+      const payload = btoa(JSON.stringify({ sub: 'e2e-noorg', email: 'e2e@test.com', role: 'OWNER', exp: 9999999999 }))
+      localStorage.setItem('ft-auth-token', `eyJhbGciOiJIUzI1NiJ9.${payload}.fakesig`)
+      localStorage.removeItem('ft-onboarding-done')
+    })
     await page.goto('/onboarding')
     await page.waitForLoadState('networkidle')
 
@@ -49,7 +55,12 @@ test.describe('Onboarding flow', () => {
   test('full onboarding flow — lang → org → pwa skip → notifications skip → /dashboard', async ({ page }) => {
     await signInOnly(page)
 
-    await page.evaluate(() => localStorage.removeItem('ft-onboarding-done'))
+    // Store a fake JWT (no orgId) so the org step is included in the flow
+    await page.evaluate(() => {
+      const payload = btoa(JSON.stringify({ sub: 'e2e-noorg', email: 'e2e@test.com', role: 'OWNER', exp: 9999999999 }))
+      localStorage.setItem('ft-auth-token', `eyJhbGciOiJIUzI1NiJ9.${payload}.fakesig`)
+      localStorage.removeItem('ft-onboarding-done')
+    })
 
     // Org already exists for the test account — mock returns success so the form proceeds
     await page.route('**/api/v1/orgs', (route) => {

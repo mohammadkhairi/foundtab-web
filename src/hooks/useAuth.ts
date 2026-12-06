@@ -48,6 +48,16 @@ export function useAuth(): AuthState {
   const [token, setToken] = useState<string | undefined>(getStoredToken)
 
   const refreshToken = useCallback(async (): Promise<string | undefined> => {
+    const raw = localStorage.getItem(TOKEN_KEY)
+    if (raw) {
+      const p = decodeJwt(raw)
+      if (p && isExpired(p)) {
+        // Token expired — clear it and redirect to sign-in
+        localStorage.removeItem(TOKEN_KEY)
+        window.location.href = '/sign-in'
+        return undefined
+      }
+    }
     const t = getStoredToken()
     setToken(t)
     return t

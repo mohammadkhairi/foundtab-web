@@ -21,11 +21,14 @@ type Order = {
   id: string
   customerName: string | null
   customerPhone: string | null
+  customerAddress: string | null
   status: string
   channel: string
   fulfillmentType: 'STOCK' | 'PRODUCE'
   fulfillmentDate: string | null
   totalAmount: string | null
+  amountPaid: string | null
+  paymentMethod: string | null
   notes: string | null
   covers: number | null
   items: OrderItem[]
@@ -356,6 +359,9 @@ export default function OrderDetailPage() {
                 {order.customerPhone}
               </a>
             )}
+            {order.customerAddress && (
+              <p className="text-sm text-gray-600">{order.customerAddress}</p>
+            )}
           </div>
           {(order.covers || order.fulfillmentDate) && (
             <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-3 text-xs text-gray-500">
@@ -386,6 +392,22 @@ export default function OrderDetailPage() {
             <div className="border-t border-gray-100 pt-3 flex justify-between">
               <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
               <p className="text-sm font-semibold text-gray-900">RM {parseFloat(order.totalAmount).toFixed(2)}</p>
+            </div>
+          )}
+          {(order.amountPaid !== null || order.paymentMethod) && (
+            <div className="border-t border-gray-100 pt-3 space-y-1">
+              {order.amountPaid !== null && (
+                <div className="flex justify-between text-sm">
+                  <p className="text-gray-500">Amount paid</p>
+                  <p className="text-gray-900 font-medium">RM {parseFloat(order.amountPaid).toFixed(2)}</p>
+                </div>
+              )}
+              {order.paymentMethod && (
+                <div className="flex justify-between text-sm">
+                  <p className="text-gray-500">Payment</p>
+                  <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -450,6 +472,9 @@ export default function OrderDetailPage() {
               {order.customerPhone}
             </a>
           )}
+          {order.customerAddress && (
+            <p className="text-sm text-gray-600 mt-0.5">{order.customerAddress}</p>
+          )}
           {(order.covers || order.fulfillmentDate) && (
             <div className="mt-2 flex gap-4 text-xs text-gray-400">
               {order.covers && <span>{order.covers} customer{order.covers !== 1 ? 's' : ''}</span>}
@@ -484,6 +509,22 @@ export default function OrderDetailPage() {
                   <p className="text-sm font-bold text-gray-900 tabular-nums">
                     RM {parseFloat(order.totalAmount).toFixed(2)}
                   </p>
+                </div>
+              )}
+              {(order.amountPaid !== null || order.paymentMethod) && (
+                <div className="border-t border-gray-100 pt-3 space-y-1">
+                  {order.amountPaid !== null && (
+                    <div className="flex justify-between text-sm">
+                      <p className="text-gray-500">Amount paid</p>
+                      <p className="text-gray-900 font-medium tabular-nums">RM {parseFloat(order.amountPaid).toFixed(2)}</p>
+                    </div>
+                  )}
+                  {order.paymentMethod && (
+                    <div className="flex justify-between text-sm">
+                      <p className="text-gray-500">Payment</p>
+                      <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
