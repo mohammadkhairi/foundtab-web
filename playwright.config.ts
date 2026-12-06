@@ -5,6 +5,7 @@ dotenv.config({ path: '.env.local' })
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
+  workers: 1,
   use: {
     baseURL: 'http://localhost:3000',
     headless: true,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
@@ -30,6 +30,18 @@ export default function WhatsAppOrderPage() {
   const [parsed, setParsed] = useState<ParsedOrder | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [products, setProducts] = useState<Array<{ id: string; name: string }>>([])
+  const [itemProductLinks, setItemProductLinks] = useState<Record<number, { productId: string; productName: string }>>({})
+
+  useEffect(() => {
+    if (!parsed) return
+    void refreshToken().then((tok) => {
+      if (!tok) return
+      apiFetch<{ items: Array<{ id: string; name: string }> }>('/api/v1/products', { token: tok })
+        .then((res) => setProducts(res.items))
+        .catch(() => {})
+    })
+  }, [parsed])
 
   async function handleParse() {
     if (!message.trim()) { setError(t('orders_errorPasteFirst')); return }
@@ -68,7 +80,16 @@ export default function WhatsAppOrderPage() {
     try {
       const created = await apiFetch<{ id: string }>('/api/v1/orders', {
         method: 'POST',
-        body: JSON.stringify({ ...parsed, channel: 'WHATSAPP' }),
+        body: JSON.stringify({
+          ...parsed,
+          fulfillmentDate: parsed.deliveryDate ?? undefined,
+          channel: 'WHATSAPP',
+          items: parsed.items.map((item, i) => ({
+            ...item,
+            itemType: itemProductLinks[i] ? 'PRODUCT' : undefined,
+            productId: itemProductLinks[i]?.productId,
+          })),
+        }),
         token: freshToken,
       })
       navigate(`/orders/${created.id}`)
@@ -154,9 +175,25 @@ export default function WhatsAppOrderPage() {
                 <ul className="space-y-2">
                   {parsed.items.map((item, i) => (
                     <li key={i} className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm text-gray-800">{item.itemName}</p>
                         <p className="text-xs text-gray-400">x{item.quantity}</p>
+                        <select
+                          className="text-xs border border-gray-200 rounded-lg px-2 py-1 mt-1 w-full"
+                          value={itemProductLinks[i]?.productId ?? ''}
+                          onChange={(e) => {
+                            const product = products.find((p) => p.id === e.target.value)
+                            setItemProductLinks((prev) => ({
+                              ...prev,
+                              [i]: product ? { productId: product.id, productName: product.name } : undefined as unknown as { productId: string; productName: string },
+                            }))
+                          }}
+                        >
+                          <option value="">Link to product (optional)</option>
+                          {products.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </select>
                       </div>
                       {item.totalPrice !== null && (
                         <p className="text-sm text-gray-700 whitespace-nowrap">
