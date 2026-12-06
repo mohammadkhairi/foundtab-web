@@ -44,13 +44,13 @@ export default function MenuFormPage() {
   useEffect(() => {
     if (!isEdit || !token) return
     const productMap = new Map((productsData?.items ?? []).map((p) => [p.id, p]))
-    void apiFetch<{ id: string; name: string; price: string; components: any[] }>(`/api/v1/menu/${id}`, { token })
+    void apiFetch<{ id: string; name: string; sku?: string | null; price: string; expiryDurationDays?: number | null; components: Array<{ productId: string; quantity: string }> }>(`/api/v1/menu/${id}`, { token })
       .then((item) => {
         setName(item.name)
-        setSku((item as any).sku ?? '')
+        setSku(item.sku ?? '')
         setPrice(item.price)
-        if ((item as any).expiryDurationDays) setExpiryDurationDays(String((item as any).expiryDurationDays))
-        setComponents(item.components.map((c: any) => ({
+        if (item.expiryDurationDays) setExpiryDurationDays(String(item.expiryDurationDays))
+        setComponents(item.components.map((c) => ({
           productId: c.productId,
           name: productMap.get(c.productId)?.name ?? c.productId,
           quantity: String(parseFloat(c.quantity) || 1),
