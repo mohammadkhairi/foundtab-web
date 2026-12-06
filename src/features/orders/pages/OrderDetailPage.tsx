@@ -161,6 +161,8 @@ export default function OrderDetailPage() {
   if (isLoading) return <LoadingSpinner />
   if (isError || !order) return <ErrorState onRetry={() => void refetch()} />
 
+  const safePhone = order.customerPhone && /^[+\d\s()\\-]+$/.test(order.customerPhone) ? order.customerPhone : null
+
   const nextStatus = STATUS_FLOW[order.status]
   const statusColorClass = STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
@@ -354,9 +356,9 @@ export default function OrderDetailPage() {
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('orders_customer')}</p>
           <div className="space-y-1">
             <p className="text-sm font-medium text-gray-900">{order.customerName ?? t('orders_noName')}</p>
-            {order.customerPhone && (
-              <a href={`tel:${order.customerPhone}`} className="text-sm text-brand-600">
-                {order.customerPhone}
+            {safePhone && (
+              <a href={`tel:${safePhone}`} className="text-sm text-brand-600">
+                {safePhone}
               </a>
             )}
             {order.customerAddress && (
@@ -467,9 +469,9 @@ export default function OrderDetailPage() {
         <div className="px-6 py-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{t('orders_customer')}</p>
           <p className="text-sm font-medium text-gray-900">{order.customerName ?? t('orders_noName')}</p>
-          {order.customerPhone && (
-            <a href={`tel:${order.customerPhone}`} className="text-sm text-brand-600 mt-0.5 block">
-              {order.customerPhone}
+          {safePhone && (
+            <a href={`tel:${safePhone}`} className="text-sm text-brand-600 mt-0.5 block">
+              {safePhone}
             </a>
           )}
           {order.customerAddress && (

@@ -130,7 +130,7 @@ export default function OcrReviewPage() {
         trackingIdx,
       }, tok)
     })
-  }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx])
+  }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, saveDraftToDb])
 
   // Derived item categories
   const feeItems = reviewItems.filter((i) => isFeeItem(i.itemName))

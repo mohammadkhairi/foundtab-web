@@ -76,7 +76,7 @@ export default function ProductFormPage() {
         if (p.expiryDate) {
           setExpiryDate(new Date(p.expiryDate).toISOString().slice(0, 16))
         }
-        if (p.expiryDurationDays) {
+        if (p.expiryDurationDays != null) {
           setExpiryDurationDays(String(p.expiryDurationDays))
         }
         setLoading(false)
@@ -102,6 +102,12 @@ export default function ProductFormPage() {
       return
     }
 
+    const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setError('Unsupported image type. Use JPEG, PNG, or WebP.')
+      return
+    }
+
     // Show local preview immediately
     setImagePreview(URL.createObjectURL(file))
     setImageUploading(true)
@@ -122,6 +128,16 @@ export default function ProductFormPage() {
       })
 
       if (uploadUrl) {
+        try {
+          const uploadHostname = new URL(uploadUrl).hostname
+          if (!uploadHostname.endsWith('.r2.cloudflarestorage.com')) {
+            setError('Invalid upload URL received.')
+            return
+          }
+        } catch {
+          setError('Invalid upload URL received.')
+          return
+        }
         // Real R2 — PUT directly to the presigned URL
         await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } })
       }
@@ -148,7 +164,7 @@ export default function ProductFormPage() {
       sku: form.sku.trim() || null,
       salePrice: form.salePrice !== '' ? parseFloat(form.salePrice) : null,
       unit: form.finishedGoodsUnit.trim() || 'pcs',
-      ...(imageUrl !== undefined ? { imageUrl } : {}),
+      ...(imageUrl !== null ? { imageUrl } : {}),
       expiryDate: expiryDate ? new Date(expiryDate).toISOString() : null,
       expiryDurationDays: expiryDurationDays !== '' ? parseInt(expiryDurationDays) : null,
     }
