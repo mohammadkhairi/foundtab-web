@@ -136,7 +136,7 @@ export default function NotificationSettingsPage() {
             }}
             className="w-full border border-red-200 text-red-500 font-medium py-2.5 rounded-xl text-sm hover:bg-red-50 transition-colors"
           >
-            Muat semula apl
+            {t('settings_resetCache')}
           </button>
         </div>
 
