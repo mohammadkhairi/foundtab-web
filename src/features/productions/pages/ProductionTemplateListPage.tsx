@@ -8,16 +8,10 @@ import ErrorState from '../../../components/ErrorState'
 import EmptyState from '../../../components/EmptyState'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
+import type { ListResponse } from '../../../types'
 
 type TemplateItem = { id: string; recipeId: string; batchCount: string; sortOrder: number }
 type Template = { id: string; name: string; notes: string | null; scheduleType: string; items: TemplateItem[] }
-
-type ListResponse = {
-  items: Template[]
-  total: number
-  page: number
-  pageSize: number
-}
 
 const SCHEDULE_COLORS: Record<string, string> = {
   daily: 'bg-emerald-100 text-emerald-700',
@@ -67,7 +61,7 @@ export default function ProductionTemplateListPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['production-templates', page, debouncedSearch, scheduleFilter],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/production-templates?${queryParams.toString()}`, { token }),
+    queryFn: () => apiFetch<ListResponse<Template>>(`/api/v1/production-templates?${queryParams.toString()}`, { token }),
     enabled: !!token,
   })
   const templates = data?.items

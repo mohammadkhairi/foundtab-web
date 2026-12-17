@@ -8,6 +8,8 @@ import HelpDrawer from '../../../components/HelpDrawer'
 import ArchiveDialog from '../../../components/ArchiveDialog'
 import UnitSelect from '../../../components/UnitSelect'
 import { useT } from '../../../hooks/useT'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import type { RawMaterial } from '../../../types'
 
 type FormData = {
   name: string
@@ -15,14 +17,6 @@ type FormData = {
   quantityOnHand: string
   reorderLevel: string
   unitCost: string
-}
-
-type RawMaterial = {
-  id: string
-  name: string
-  baseUnit: string
-  currentStockBaseUnit: string
-  lowThresholdBaseUnit: string | null
 }
 
 type MaterialVariant = {
@@ -156,6 +150,7 @@ export default function RawMaterialFormPage() {
   const { id } = useParams<{ id: string }>()
   const { token, refreshToken } = useAuth()
   const t = useT()
+  const { canUseFeature } = useFeatureFlags()
   const isEdit = !!id
 
   const [form, setForm] = useState<FormData>(EMPTY)
@@ -309,17 +304,19 @@ export default function RawMaterialFormPage() {
         <p className="text-xs text-gray-400 mt-1">{t('rawMaterials_nameHint')}</p>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="base-unit">
-          {t('rawMaterials_unit')} <span className="text-red-500">*</span>
-        </label>
-        <UnitSelect
-          id="base-unit"
-          value={form.baseUnit}
-          onChange={(val) => setForm((prev) => ({ ...prev, baseUnit: val }))}
-        />
-        <p className="text-xs text-gray-400 mt-1">{t('rawMaterials_unitHint')}</p>
-      </div>
+      {canUseFeature('rawMaterials.unit_conversion') && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="base-unit">
+            {t('rawMaterials_unit')} <span className="text-red-500">*</span>
+          </label>
+          <UnitSelect
+            id="base-unit"
+            value={form.baseUnit}
+            onChange={(val) => setForm((prev) => ({ ...prev, baseUnit: val }))}
+          />
+          <p className="text-xs text-gray-400 mt-1">{t('rawMaterials_unitHint')}</p>
+        </div>
+      )}
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="qty">

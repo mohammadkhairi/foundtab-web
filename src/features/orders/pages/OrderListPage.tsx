@@ -12,24 +12,8 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import Pagination from '../../../components/Pagination'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useFormatDate } from '../../../hooks/useFormatDate'
-
-type Order = {
-  id: string
-  customerName: string | null
-  customerPhone: string | null
-  status: string
-  fulfillmentType: 'STOCK' | 'PRODUCE'
-  totalAmount: string | null
-  fulfillmentDate: string | null
-  createdAt: string
-}
-
-type ListResponse = {
-  items: Order[]
-  total: number
-  page: number
-  pageSize: number
-}
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import type { Order, ListResponse } from '../../../types'
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: 'bg-amber-100 text-amber-700',
@@ -46,6 +30,7 @@ export default function OrderListPage() {
   const t = useT()
   const { formatDate } = useFormatDate()
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('orders')
+  const { canUseFeature } = useFeatureFlags()
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [page, setPage] = useState(1)
   const [downloading, setDownloading] = useState(false)
@@ -106,6 +91,9 @@ export default function OrderListPage() {
     { value: 'preparing', label: t('orders_filterPreparing'), count: counts?.preparing },
     { value: 'DELIVERED', label: t('orders_delivered'), count: counts?.sold },
     { value: 'all', label: t('orders_filterAll'), count: counts?.all },
+    ...(canUseFeature('sales.future_orders')
+      ? [{ value: 'future', label: 'Future', count: undefined }]
+      : []),
   ]
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -114,8 +102,9 @@ export default function OrderListPage() {
       const params = new URLSearchParams()
       params.set('page', String(page))
       if (statusFilter === 'preparing') params.set('active', 'true')
+      else if (statusFilter === 'future') params.set('future', 'true')
       else if (statusFilter !== 'all') params.set('status', statusFilter)
-      return apiFetch<ListResponse>(`/api/v1/orders?${params}`, { token })
+      return apiFetch<ListResponse<Order>>(`/api/v1/orders?${params}`, { token })
     },
     enabled: !!token,
   })

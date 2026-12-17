@@ -5,10 +5,8 @@ import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
 import SearchableSelect from '../../../components/SearchableSelect'
-
-type Product = { id: string; name: string; salePrice: string | null; unit: string; currentStockUnits: string }
-type MenuItem = { id: string; name: string; price: string }
-type PaginatedResponse<T> = { items: T[]; total: number; page: number; pageSize: number }
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import type { Product, MenuItem, ListResponse } from '../../../types'
 
 type OrderItem = {
   itemType: 'CATALOGUE' | 'PRODUCT'
@@ -48,6 +46,7 @@ export default function OrderFormPage() {
   const queryClient = useQueryClient()
   const { token, refreshToken } = useAuth()
   const t = useT()
+  const { canUseFeature } = useFeatureFlags()
 
   const [form, setForm] = useState<FormData>({ customerName: '', customerPhone: '', customerAddress: '', notes: '' })
   const [covers, setCovers] = useState<string>('')
@@ -70,7 +69,7 @@ export default function OrderFormPage() {
 
   const { data: menuData } = useQuery({
     queryKey: ['menu'],
-    queryFn: () => apiFetch<PaginatedResponse<MenuItem>>('/api/v1/menu?pageSize=500', { token }),
+    queryFn: () => apiFetch<ListResponse<MenuItem>>('/api/v1/menu?pageSize=500', { token }),
     enabled: !!token,
   })
 
@@ -301,6 +300,8 @@ export default function OrderFormPage() {
     </div>
   )
 
+  const canLinkProduct = canUseFeature('sales.product_linking')
+
   const itemsSection = (
     <div className="space-y-3">
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('orders_items')}</p>
@@ -310,13 +311,29 @@ export default function OrderFormPage() {
         return (
           <div key={idx} className="space-y-2 border-b border-gray-100 pb-3 last:border-0 last:pb-0">
             <div className="flex items-center gap-2">
-              <SearchableSelect
-                className="flex-1"
-                options={itemOptions}
-                value={getSelectValue(item)}
-                onChange={(id) => selectItem(idx, id)}
-                placeholder="Select product or catalogue…"
-              />
+              {canLinkProduct ? (
+                <SearchableSelect
+                  className="flex-1"
+                  options={itemOptions}
+                  value={getSelectValue(item)}
+                  onChange={(id) => selectItem(idx, id)}
+                  placeholder="Select product or catalogue…"
+                />
+              ) : (
+                <input
+                  type="text"
+                  value={item.itemName}
+                  onChange={(e) =>
+                    setItems((prev) =>
+                      prev.map((it, i) =>
+                        i === idx ? { ...it, itemName: e.target.value } : it,
+                      ),
+                    )
+                  }
+                  placeholder="Item name…"
+                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+              )}
               {items.length > 1 && (
                 <button type="button" onClick={() => removeItem(idx)} className="text-gray-300 hover:text-red-400" aria-label={t('orders_removeItem')}>
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

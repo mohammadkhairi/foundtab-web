@@ -11,6 +11,8 @@ import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { formatDelta } from '../../../lib/units'
 
+import type { ListResponse } from '../../../types'
+
 type StockMovement = {
   id: string
   type: string
@@ -21,13 +23,6 @@ type StockMovement = {
   unit: string
   notes: string | null
   createdAt: string
-}
-
-type ListResponse = {
-  items: StockMovement[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 const TYPE_COLORS: Record<string, string> = {
@@ -103,7 +98,7 @@ export default function StockMovementHistoryPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['stockMovements', typeFilter, materialId, debouncedSearch, page],
     queryFn: () =>
-      apiFetch<ListResponse>(
+      apiFetch<ListResponse<StockMovement>>(
         `/api/v1/stock-movements?${queryString}`,
         { token },
       ),

@@ -5,8 +5,10 @@ import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import { useT } from '../../../hooks/useT'
+import type { Product as BaseProduct } from '../../../types'
 
-type Product = { id: string; name: string; unit: string; salePrice: string }
+// salePrice is always a string here (not null) because only active products with prices are shown
+type Product = BaseProduct & { salePrice: string }
 type ComponentLine = { productId: string; name: string; quantity: string; unit: string }
 
 const BackArrow = () => (

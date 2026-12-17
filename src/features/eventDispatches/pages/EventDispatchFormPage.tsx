@@ -5,6 +5,8 @@ import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
 import LoadingSpinner from '../../../components/LoadingSpinner'
+import { FETCH_ALL_PAGE_SIZE } from '../../../config/constants'
+import type { ListResponse } from '../../../types'
 
 type Product = {
   id: string
@@ -12,8 +14,6 @@ type Product = {
   unit: string
   currentStockUnits: string
 }
-
-type ListResponse<T> = { items: T[]; total: number; page: number; pageSize: number }
 
 type ConsignmentItem = {
   productId: string
@@ -36,7 +36,7 @@ export default function EventDispatchFormPage() {
 
   const { data: productsData, isLoading: productsLoading } = useQuery({
     queryKey: ['products-all'],
-    queryFn: () => apiFetch<ListResponse<Product>>('/api/v1/products?pageSize=500', { token }),
+    queryFn: () => apiFetch<ListResponse<Product>>(`/api/v1/products?pageSize=${FETCH_ALL_PAGE_SIZE}`, { token }),
     enabled: !!token,
   })
 

@@ -11,6 +11,7 @@ import Pagination from '../../../components/Pagination'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
+import type { ListResponse } from '../../../types'
 
 type ProductionRecord = {
   id: string
@@ -19,13 +20,6 @@ type ProductionRecord = {
   status: string
   notes: string | null
   createdAt: string
-}
-
-type ListResponse = {
-  items: ProductionRecord[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 const STATUS_BG: Record<string, string> = {
@@ -66,7 +60,7 @@ export default function ProductionHistoryPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['productions', page],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/productions?page=${page}`, { token }),
+    queryFn: () => apiFetch<ListResponse<ProductionRecord>>(`/api/v1/productions?page=${page}`, { token }),
     enabled: !!token,
   })
 

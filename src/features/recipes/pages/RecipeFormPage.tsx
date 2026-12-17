@@ -6,6 +6,7 @@ import { apiFetch, ApiError } from '../../../lib/api'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import UnitSelect from '../../../components/UnitSelect'
 import { useT } from '../../../hooks/useT'
+import { FETCH_ALL_PAGE_SIZE } from '../../../config/constants'
 
 type RawMaterial = { id: string; name: string; baseUnit: string }
 type Product = { id: string; name: string; unit: string }
@@ -51,13 +52,13 @@ export default function RecipeFormPage() {
 
   const { data: materialsData } = useQuery({
     queryKey: ['rawMaterials', 'all'],
-    queryFn: () => apiFetch<{ items: RawMaterial[] }>('/api/v1/raw-materials?pageSize=500', { token }),
+    queryFn: () => apiFetch<{ items: RawMaterial[] }>(`/api/v1/raw-materials?pageSize=${FETCH_ALL_PAGE_SIZE}`, { token }),
     enabled: !!token,
   })
 
   const { data: productsData } = useQuery({
     queryKey: ['products', 'all'],
-    queryFn: () => apiFetch<{ items: Product[] }>('/api/v1/products?pageSize=500', { token }),
+    queryFn: () => apiFetch<{ items: Product[] }>(`/api/v1/products?pageSize=${FETCH_ALL_PAGE_SIZE}`, { token }),
     enabled: !!token,
   })
 

@@ -7,6 +7,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
 type OrderItem = {
   itemName: string
@@ -78,6 +79,7 @@ export default function OrderDetailPage() {
   const t = useT()
   const { formatDateTime } = useFormatDate()
   const queryClient = useQueryClient()
+  const { canUseFeature } = useFeatureFlags()
   const [statusError, setStatusError] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
   const [cancelling, setCancelling] = useState(false)
@@ -261,19 +263,32 @@ export default function OrderDetailPage() {
     </div>
   ) : null
 
+  const canDeductStock = canUseFeature('sales.stock_deduction')
+
   const actionBar = order.status !== 'CANCELLED' ? (
     <div className="fixed bottom-0 left-0 right-0 md:left-60 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2 md:px-6">
       {statusError && <p className="text-xs text-red-600 text-center">{statusError}</p>}
       {nextStatus && order.status !== 'DELIVERED' && (
-        <button
-          onClick={() => { setStatusError(null); void updateStatus(nextStatus) }}
-          disabled={isPending}
-          className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
-        >
-          {isPending ? t('orders_updating') : (NEXT_LABELS[order.status] ?? t('orders_statusUpdate'))}
-        </button>
+        // When stock deduction is not available and next step would be DELIVERED, offer PAID instead
+        nextStatus === 'DELIVERED' && !canDeductStock ? (
+          <button
+            onClick={() => { setStatusError(null); void updateStatus('PAID') }}
+            disabled={isPending}
+            className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
+          >
+            {isPending ? t('orders_updating') : 'Mark as Paid'}
+          </button>
+        ) : (
+          <button
+            onClick={() => { setStatusError(null); void updateStatus(nextStatus) }}
+            disabled={isPending}
+            className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
+          >
+            {isPending ? t('orders_updating') : (NEXT_LABELS[order.status] ?? t('orders_statusUpdate'))}
+          </button>
+        )
       )}
-      {order.status === 'READY' && nextStatus === 'DELIVERED' && (
+      {order.status === 'READY' && nextStatus === 'DELIVERED' && canDeductStock && (
         <p className="text-xs text-center text-gray-400">
           {order.fulfillmentType === 'PRODUCE'
             ? 'Delivering will deduct the produced items from your stock.'
@@ -320,7 +335,7 @@ export default function OrderDetailPage() {
       <div className="md:hidden p-4 space-y-4">
         {produceBanner}
 
-        {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
+        {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-card px-4 py-3">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Order progress</p>
             <div className="flex items-center gap-1">
@@ -431,7 +446,7 @@ export default function OrderDetailPage() {
         {produceBanner && <div className="px-6 pt-5">{produceBanner}</div>}
 
         {/* Order progress — desktop */}
-        {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
+        {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
           <div className="px-6 pt-5">
             <div className="bg-gray-50 rounded-xl border border-gray-100 px-5 py-4">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Order progress</p>

@@ -8,6 +8,9 @@ import ErrorState from '../../../components/ErrorState'
 import ArchiveDialog from '../../../components/ArchiveDialog'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+
+import type { Purchase as BasePurchase } from '../../../types'
 
 type PurchaseItem = {
   id: string
@@ -18,15 +21,11 @@ type PurchaseItem = {
   totalPrice: string | null
 }
 
-type Purchase = {
-  id: string
-  supplierName: string | null
-  receiptDate: string | null
+// Extends the shared Purchase type with detail-only fields
+type Purchase = BasePurchase & {
   status: string
-  totalAmount: string | null
   notes: string | null
   items: PurchaseItem[]
-  createdAt: string
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -41,6 +40,7 @@ export default function PurchaseDetailPage() {
   const { token, refreshToken } = useAuth()
   const t = useT()
   const { formatDate: _formatDate } = useFormatDate()
+  const { canUseFeature } = useFeatureFlags()
   function formatDate(dateStr: string | null): string {
     if (!dateStr) return '—'
     return _formatDate(dateStr)
@@ -208,13 +208,15 @@ export default function PurchaseDetailPage() {
       {/* Action bar */}
       {isDraft && (
         <div className="fixed bottom-0 left-0 right-0 md:static md:mt-4 md:max-w-4xl md:mx-0 md:px-8 z-30 md:z-auto bg-white border-t border-gray-200 md:border-0 md:bg-transparent p-4 space-y-2 md:pb-8">
-          <button
-            onClick={() => void handleSubmit()}
-            disabled={submitting}
-            className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
-          >
-            {submitting ? t('common_saving') : t('purchases_submitButton')}
-          </button>
+          {canUseFeature('purchases.stock_update') && (
+            <button
+              onClick={() => void handleSubmit()}
+              disabled={submitting}
+              className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
+            >
+              {submitting ? t('common_saving') : t('purchases_submitButton')}
+            </button>
+          )}
           <button
             onClick={() => setShowDeleteDialog(true)}
             disabled={deleting}
