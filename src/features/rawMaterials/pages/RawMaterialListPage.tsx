@@ -12,7 +12,6 @@ import { formatQty } from '../../../lib/units'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import { env } from '../../../config/env'
-import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import type { RawMaterial, ListResponse } from '../../../types'
 
 type ImportResult = { created: number; errors: Array<{ row: number; message: string }> }
@@ -22,7 +21,6 @@ export default function RawMaterialListPage() {
   const { token } = useAuth()
   const t = useT()
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('rawMaterials')
-  const { canUseFeature } = useFeatureFlags()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [importing, setImporting] = useState(false)
@@ -207,14 +205,14 @@ export default function RawMaterialListPage() {
         <button
           onClick={() => void handleDownloadTemplate()}
           disabled={downloadingTemplate}
-          className="text-brand-600 border border-brand-200 bg-brand-50 text-sm font-medium px-4 py-1.5 rounded-lg hover:bg-brand-100 transition-colors whitespace-nowrap disabled:opacity-50"
+          className="text-gray-500 text-sm px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap disabled:opacity-50"
         >
           {downloadingTemplate ? '…' : t('rawMaterials_downloadTemplate')}
         </button>
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={importing}
-          className="bg-brand-500 text-white text-sm font-medium px-4 py-1.5 rounded-lg hover:bg-brand-600 transition-colors whitespace-nowrap disabled:opacity-50"
+          className="text-gray-500 border border-gray-200 text-sm px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50"
         >
           {importing ? t('rawMaterials_importing') : t('rawMaterials_uploadTemplate')}
         </button>
@@ -254,11 +252,9 @@ export default function RawMaterialListPage() {
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-gray-900 truncate">{item.name}</p>
-                        {canUseFeature('rawMaterials.stock_movements') && (
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            {formatQty(qty, item.baseUnit)}
-                          </p>
-                        )}
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {formatQty(qty, item.baseUnit)}
+                        </p>
                       </div>
                       {low && (
                         <span className="text-xs bg-red-100 text-red-600 font-medium px-2 py-0.5 rounded-full">
@@ -312,7 +308,7 @@ export default function RawMaterialListPage() {
                       >
                         <td className="px-4 py-3 font-medium text-gray-900">{item.name}</td>
                         <td className="px-4 py-3 text-right tabular-nums text-gray-700" colSpan={2}>
-                          {canUseFeature('rawMaterials.stock_movements') ? formatQty(qty, item.baseUnit) : '—'}
+                          {formatQty(qty, item.baseUnit)}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums text-gray-400">
                           {threshold !== null ? formatQty(threshold, item.baseUnit) : '—'}
@@ -320,7 +316,7 @@ export default function RawMaterialListPage() {
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
                             {low && (
-                              <span className="text-xs bg-red-100 text-red-600 font-medium px-2 py-0.5 rounded-full">
+                              <span className="text-xs bg-amber-100 text-amber-700 font-medium px-2 py-0.5 rounded-full">
                                 {t('rawMaterials_low')}
                               </span>
                             )}

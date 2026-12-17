@@ -12,7 +12,6 @@ import ArchiveDialog from '../../../components/ArchiveDialog'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import RecordWastageModal from '../../wastage/components/RecordWastageModal'
-import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import type { Product, ListResponse } from '../../../types'
 
 const MS_PER_HOUR = 60 * 60 * 1000
@@ -35,7 +34,6 @@ export default function ProductListPage() {
   const t = useT()
   const queryClient = useQueryClient()
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('products')
-  const { canUseFeature } = useFeatureFlags()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [archiveTarget, setArchiveTarget] = useState<{ id: string; name: string; usageLines: string[] } | null>(null)
@@ -90,6 +88,7 @@ export default function ProductListPage() {
   }
 
   const items = data?.items ?? []
+  const hasAnySku = items.some((p) => p.sku)
 
   return (
     <div className="min-h-screen bg-brand-50 pb-20 md:pb-6">
@@ -178,7 +177,7 @@ export default function ProductListPage() {
                         {product.salePrice !== null && (
                           <p className="text-sm font-semibold text-gray-900">RM {parseFloat(product.salePrice).toFixed(2)}</p>
                         )}
-                        {canUseFeature('products.stock_tracking') && (
+                        {parseFloat(product.currentStockUnits) > 0 && (
                           <p className="text-xs text-gray-400">
                             {parseFloat(product.currentStockUnits)} {product.unit}
                           </p>
@@ -188,7 +187,7 @@ export default function ProductListPage() {
                     <div className="mt-2 flex justify-end">
                       <button
                         onClick={() => setWastageProduct(product)}
-                        className="text-xs text-gray-400 hover:text-red-500 font-medium transition-colors px-2 py-1 rounded hover:bg-red-50"
+                        className="text-xs text-gray-500 hover:text-gray-700 font-medium transition-colors px-2 py-1 rounded hover:bg-gray-100"
                       >
                         Record wastage
                       </button>
@@ -221,7 +220,7 @@ export default function ProductListPage() {
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('products_name')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('products_sku')}</th>
+                    {hasAnySku && <th className="text-left px-4 py-3 font-medium text-gray-500">{t('products_sku')}</th>}
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('products_salePrice')}</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('rawMaterials_quantityOnHand')}</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('products_unit')}</th>
@@ -241,19 +240,19 @@ export default function ProductListPage() {
                           <ExpiryBadge expiryDate={product.expiryDate} />
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-500">{product.sku ?? '—'}</td>
+                      {hasAnySku && <td className="px-4 py-3 text-gray-500">{product.sku ?? '—'}</td>}
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
                         {product.salePrice !== null ? `RM ${parseFloat(product.salePrice).toFixed(2)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
-                        {canUseFeature('products.stock_tracking') ? parseFloat(product.currentStockUnits) : '—'}
+                        {parseFloat(product.currentStockUnits)}
                       </td>
                       <td className="px-4 py-3 text-gray-500">{product.unit}</td>
                       <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => setWastageProduct(product)}
-                            className="text-xs text-gray-400 hover:text-red-500 font-medium transition-colors px-2 py-1 rounded hover:bg-red-50"
+                            className="text-xs text-gray-500 hover:text-gray-700 font-medium transition-colors px-2 py-1 rounded hover:bg-gray-100"
                           >
                             Record wastage
                           </button>
