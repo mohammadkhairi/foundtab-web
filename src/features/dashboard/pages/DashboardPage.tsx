@@ -12,6 +12,7 @@ import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import type { TranslationKey } from '../../../i18n/translations'
 import { formatQty } from '../../../lib/units'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
 const PAGE_SIZE = 10
 
@@ -89,6 +90,7 @@ export default function DashboardPage() {
   const qc = useQueryClient()
   const [tab, setTab] = useState<Tab>('overview')
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('dashboard')
+  const { canUseFeature } = useFeatureFlags()
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['dashboard'],
@@ -167,7 +169,7 @@ export default function DashboardPage() {
       {/* Mobile content */}
       <div className="md:hidden p-4 space-y-4" data-tour="dashboard-summary">
         {d.showChecklist && <SetupChecklist status={d.checklistStatus} />}
-        {tab === 'overview' && <MobileOverview d={d} navigate={navigate} t={t} />}
+        {tab === 'overview' && <MobileOverview d={d} navigate={navigate} t={t} canUseFeature={canUseFeature} />}
         {tab === 'targets' && (
           <TargetsSection
             targets={d.targets}
@@ -232,9 +234,13 @@ export default function DashboardPage() {
         </div>
 
         {/* Row 2: Value cards */}
-        <div className="grid grid-cols-4 gap-4">
-          <ValueCard label={t('dashboard_readyStockValue')} value={d.values.readyStockValue} color="emerald" />
-          <ValueCard label={t('dashboard_rawMaterialValue')} value={d.values.rawMaterialValue} color="sky" />
+        <div className={`grid gap-4 ${canUseFeature('dashboard.stock_values') ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          {canUseFeature('dashboard.stock_values') && (
+            <>
+              <ValueCard label={t('dashboard_readyStockValue')} value={d.values.readyStockValue} color="emerald" />
+              <ValueCard label={t('dashboard_rawMaterialValue')} value={d.values.rawMaterialValue} color="sky" />
+            </>
+          )}
           <div className="bg-white rounded-xl border border-gray-200 p-5">
             <p className="text-xs text-gray-500 font-medium">{t('dashboard_orders')}</p>
             <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.totalOrders}</p>
@@ -249,32 +255,34 @@ export default function DashboardPage() {
         </div>
 
         {/* Row 2b: Average Check */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgCheck')}</p>
-            <p className="text-2xl font-bold mt-1.5 text-brand-700">
-              {d.avgCheck.perOrder !== null ? `RM ${d.avgCheck.perOrder.toFixed(2)}` : '—'}
-            </p>
-            <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgCheckDesc')}</p>
-            {d.targets.avgCheck !== null && d.avgCheck.perOrder !== null && (
-              <p className={`text-xs font-medium mt-1 ${d.avgCheck.perOrder >= d.targets.avgCheck ? 'text-emerald-600' : 'text-amber-600'}`}>
-                {t('dashboard_target')}: RM {d.targets.avgCheck.toFixed(2)}
+        {canUseFeature('dashboard.avg_check') && (
+          <div className="grid grid-cols-3 gap-4">
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgCheck')}</p>
+              <p className="text-2xl font-bold mt-1.5 text-brand-700">
+                {d.avgCheck.perOrder !== null ? `RM ${d.avgCheck.perOrder.toFixed(2)}` : '—'}
               </p>
-            )}
+              <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgCheckDesc')}</p>
+              {d.targets.avgCheck !== null && d.avgCheck.perOrder !== null && (
+                <p className={`text-xs font-medium mt-1 ${d.avgCheck.perOrder >= d.targets.avgCheck ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  {t('dashboard_target')}: RM {d.targets.avgCheck.toFixed(2)}
+                </p>
+              )}
+            </div>
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgPerCover')}</p>
+              <p className="text-2xl font-bold mt-1.5 text-brand-700">
+                {d.avgCheck.perCover !== null ? `RM ${d.avgCheck.perCover.toFixed(2)}` : '—'}
+              </p>
+              <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgPerCoverDesc')}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <p className="text-xs text-gray-500 font-medium">{t('dashboard_coversThisMonth')}</p>
+              <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.avgCheck.monthlyCoversTotal || '—'}</p>
+              <p className="text-xs text-gray-400 mt-0.5">{d.avgCheck.monthlyOrderCount} {t('dashboard_orders')}</p>
+            </div>
           </div>
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgPerCover')}</p>
-            <p className="text-2xl font-bold mt-1.5 text-brand-700">
-              {d.avgCheck.perCover !== null ? `RM ${d.avgCheck.perCover.toFixed(2)}` : '—'}
-            </p>
-            <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgPerCoverDesc')}</p>
-          </div>
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <p className="text-xs text-gray-500 font-medium">{t('dashboard_coversThisMonth')}</p>
-            <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.avgCheck.monthlyCoversTotal || '—'}</p>
-            <p className="text-xs text-gray-400 mt-0.5">{d.avgCheck.monthlyOrderCount} {t('dashboard_orders')}</p>
-          </div>
-        </div>
+        )}
 
         {/* Row 3: Targets */}
         <TargetsSection
@@ -287,26 +295,28 @@ export default function DashboardPage() {
         />
 
         {/* Row 4: Stock + Finished goods tables */}
-        <div className="grid grid-cols-2 gap-6">
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_stock')}</h2>
-              <button onClick={() => navigate('/stock-movements')} className="text-xs text-brand-600 font-medium hover:underline">
-                {t('dashboard_viewStockHistory')}
-              </button>
-            </div>
-            <DesktopStockTable items={d.stock} t={t} />
-          </section>
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_finishedGoods')}</h2>
-              <button onClick={() => navigate('/productions/new')} className="text-xs text-brand-600 font-medium hover:underline">
-                {t('dashboard_logNewProduction')}
-              </button>
-            </div>
-            <DesktopFinishedGoodsTable items={d.finishedGoods} t={t} />
-          </section>
-        </div>
+        {canUseFeature('dashboard.stock_values') && (
+          <div className="grid grid-cols-2 gap-6">
+            <section>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_stock')}</h2>
+                <button onClick={() => navigate('/stock-movements')} className="text-xs text-brand-600 font-medium hover:underline">
+                  {t('dashboard_viewStockHistory')}
+                </button>
+              </div>
+              <DesktopStockTable items={d.stock} t={t} />
+            </section>
+            <section>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_finishedGoods')}</h2>
+                <button onClick={() => navigate('/productions/new')} className="text-xs text-brand-600 font-medium hover:underline">
+                  {t('dashboard_logNewProduction')}
+                </button>
+              </div>
+              <DesktopFinishedGoodsTable items={d.finishedGoods} t={t} />
+            </section>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -586,11 +596,12 @@ function DesktopFinishedGoodsTable({ items, t }: { items: FinishedGoodsItem[]; t
 // ── Mobile components ────────────────────────────────────────────────────────
 
 function MobileOverview({
-  d, navigate, t,
+  d, navigate, t, canUseFeature,
 }: {
   d: DashboardResponse
   navigate: (p: string) => void
   t: (key: TranslationKey) => string
+  canUseFeature: (key: string) => boolean
 }) {
   return (
     <>
@@ -635,10 +646,12 @@ function MobileOverview({
       </div>
 
       {/* Value cards */}
-      <div className="grid grid-cols-2 gap-3">
-        <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${d.values.readyStockValue.toFixed(2)}`} valueClass="text-emerald-600" />
-        <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${d.values.rawMaterialValue.toFixed(2)}`} valueClass="text-brand-600" />
-      </div>
+      {canUseFeature('dashboard.stock_values') && (
+        <div className="grid grid-cols-2 gap-3">
+          <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${d.values.readyStockValue.toFixed(2)}`} valueClass="text-emerald-600" />
+          <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${d.values.rawMaterialValue.toFixed(2)}`} valueClass="text-brand-600" />
+        </div>
+      )}
     </>
   )
 }

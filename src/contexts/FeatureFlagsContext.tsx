@@ -18,14 +18,17 @@ export type ModuleStatus = {
 type FlagsResponse = {
   plan: Plan
   modules: ModuleStatus[]
+  features: Record<string, boolean>
 }
 
 type ContextValue = {
   plan: Plan
   modules: ModuleStatus[]
+  features: Record<string, boolean>
   loading: boolean
   isAccessible: (key: string) => boolean
   isLocked: (key: string) => boolean
+  canUseFeature: (featureKey: string) => boolean
 }
 
 const DEFAULT_MODULES: ModuleStatus[] = [
@@ -36,14 +39,17 @@ const DEFAULT_MODULES: ModuleStatus[] = [
   { key: 'recipes',      label: 'Recipes / Costing',    requiredTier: 'STARTER', flagEnabled: true,  tierAccessible: true,  accessible: true },
   { key: 'orders',       label: 'Orders / Sales',       requiredTier: 'STARTER', flagEnabled: true,  tierAccessible: true,  accessible: true },
   { key: 'productions',  label: 'Productions',          requiredTier: 'STARTER', flagEnabled: true,  tierAccessible: true,  accessible: true },
+  { key: 'wastageReport', label: 'Wastage',             requiredTier: 'ADVANCE', flagEnabled: true,  tierAccessible: true,  accessible: true },
 ]
 
 const DEFAULT_CTX: ContextValue = {
   plan: 'STARTER',
   modules: DEFAULT_MODULES,
+  features: {},
   loading: true,
   isAccessible: () => true,
   isLocked: () => false,
+  canUseFeature: () => true,
 }
 
 const FeatureFlagsContext = createContext<ContextValue>(DEFAULT_CTX)
@@ -101,6 +107,7 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
 
   const plan = data?.plan ?? 'STARTER'
   const modules = data?.modules ?? DEFAULT_MODULES
+  const features = data?.features ?? {}
 
   function isAccessible(key: string) {
     const mod = modules.find((m) => m.key === key)
@@ -113,8 +120,14 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
     return mod.flagEnabled && !mod.tierAccessible
   }
 
+  function canUseFeature(featureKey: string) {
+    // During loading, default to true so UI doesn't flicker hidden
+    if (isPending) return true
+    return features[featureKey] ?? false
+  }
+
   return (
-    <FeatureFlagsContext.Provider value={{ plan, modules, loading: isPending, isAccessible, isLocked }}>
+    <FeatureFlagsContext.Provider value={{ plan, modules, features, loading: isPending, isAccessible, isLocked, canUseFeature }}>
       {children}
     </FeatureFlagsContext.Provider>
   )

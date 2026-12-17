@@ -7,16 +7,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
-
-type MenuItemComponent = { productId: string; quantity: string }
-type MenuItem = { id: string; name: string; price: string; components: MenuItemComponent[] }
-
-type ListResponse = {
-  items: MenuItem[]
-  total: number
-  page: number
-  pageSize: number
-}
+import type { MenuItem, ListResponse } from '../../../types'
 
 export default function MenuListPage() {
   const navigate = useNavigate()
@@ -26,7 +17,7 @@ export default function MenuListPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['menu', page],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/menu?page=${page}`, { token }),
+    queryFn: () => apiFetch<ListResponse<MenuItem>>(`/api/v1/menu?page=${page}`, { token }),
     enabled: !!token,
   })
 
@@ -35,7 +26,7 @@ export default function MenuListPage() {
 
   const items = data?.items ?? []
 
-  function typeLabel(components: MenuItemComponent[]) {
+  function typeLabel(components: MenuItem['components']) {
     if (components.length === 0) return ''
     const uniqueProducts = new Set(components.map((c) => c.productId))
     const totalQty = components.reduce((sum, c) => sum + parseFloat(c.quantity), 0)

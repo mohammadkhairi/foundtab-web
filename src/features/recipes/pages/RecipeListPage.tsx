@@ -8,17 +8,7 @@ import EmptyState from '../../../components/EmptyState'
 import ErrorState from '../../../components/ErrorState'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
-
-type RecipeOutput = { productId: string; quantityPerBatch: string; unit?: string }
-type RecipeIngredient = { rawMaterialId: string; quantityBaseUnit: string }
-type Recipe = { id: string; name: string; type?: string; ingredients: RecipeIngredient[]; outputs: RecipeOutput[] }
-
-type ListResponse = {
-  items: Recipe[]
-  total: number
-  page: number
-  pageSize: number
-}
+import type { Recipe, ListResponse } from '../../../types'
 
 type CsvRow = { type: 'ingredient' | 'output'; recipe_name: string; name: string; qty: number; unit: string }
 
@@ -79,7 +69,7 @@ export default function RecipeListPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['recipes', page, search],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/recipes?${params}`, { token }),
+    queryFn: () => apiFetch<ListResponse<Recipe>>(`/api/v1/recipes?${params}`, { token }),
     enabled: !!token,
   })
 

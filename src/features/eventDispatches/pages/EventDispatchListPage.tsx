@@ -9,6 +9,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
+import type { ListResponse } from '../../../types'
 
 type Consignment = {
   id: string
@@ -17,13 +18,6 @@ type Consignment = {
   status: 'OPEN' | 'COMPLETED' | 'CANCELLED'
   notes: string | null
   createdAt: string
-}
-
-type ListResponse = {
-  items: Consignment[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -51,7 +45,7 @@ export default function EventDispatchListPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['consignments', page, statusFilter],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/event-dispatches?${params}`, { token }),
+    queryFn: () => apiFetch<ListResponse<Consignment>>(`/api/v1/event-dispatches?${params}`, { token }),
     enabled: !!token,
   })
 

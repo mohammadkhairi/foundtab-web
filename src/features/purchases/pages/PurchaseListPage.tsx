@@ -11,21 +11,7 @@ import Pagination from '../../../components/Pagination'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
-
-type Purchase = {
-  id: string
-  supplierName: string | null
-  receiptDate: string | null
-  totalAmount: string | null
-  createdAt: string
-}
-
-type ListResponse = {
-  items: Purchase[]
-  total: number
-  page: number
-  pageSize: number
-}
+import type { Purchase, ListResponse } from '../../../types'
 
 export default function PurchaseListPage() {
   const navigate = useNavigate()
@@ -50,7 +36,7 @@ export default function PurchaseListPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['purchases', page, search],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/purchases?${params}`, { token }),
+    queryFn: () => apiFetch<ListResponse<Purchase>>(`/api/v1/purchases?${params}`, { token }),
     enabled: !!token,
   })
 

@@ -12,22 +12,13 @@ import ArchiveDialog from '../../../components/ArchiveDialog'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import RecordWastageModal from '../../wastage/components/RecordWastageModal'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import type { Product, ListResponse } from '../../../types'
 
 const MS_PER_HOUR = 60 * 60 * 1000
 const EXPIRY_WARN_HOURS = 24
 
-type Product = {
-  id: string
-  name: string
-  sku: string | null
-  salePrice: string | null
-  currentStockUnits: string
-  unit: string
-  isActive: boolean
-  expiryDate: string | null
-}
-
-function ExpiryBadge({ expiryDate }: { expiryDate: string | null }) {
+function ExpiryBadge({ expiryDate }: { expiryDate: string | null | undefined }) {
   if (!expiryDate) return null
   const now = Date.now()
   const expiry = new Date(expiryDate).getTime()
@@ -38,19 +29,13 @@ function ExpiryBadge({ expiryDate }: { expiryDate: string | null }) {
   return null
 }
 
-type ListResponse = {
-  items: Product[]
-  total: number
-  page: number
-  pageSize: number
-}
-
 export default function ProductListPage() {
   const navigate = useNavigate()
   const { token, refreshToken } = useAuth()
   const t = useT()
   const queryClient = useQueryClient()
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('products')
+  const { canUseFeature } = useFeatureFlags()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [archiveTarget, setArchiveTarget] = useState<{ id: string; name: string; usageLines: string[] } | null>(null)
@@ -95,7 +80,7 @@ export default function ProductListPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['products', page, search],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/products?${params}`, { token }),
+    queryFn: () => apiFetch<ListResponse<Product>>(`/api/v1/products?${params}`, { token }),
     enabled: !!token,
   })
 
@@ -193,9 +178,11 @@ export default function ProductListPage() {
                         {product.salePrice !== null && (
                           <p className="text-sm font-semibold text-gray-900">RM {parseFloat(product.salePrice).toFixed(2)}</p>
                         )}
-                        <p className="text-xs text-gray-400">
-                          {parseFloat(product.currentStockUnits)} {product.unit}
-                        </p>
+                        {canUseFeature('products.stock_tracking') && (
+                          <p className="text-xs text-gray-400">
+                            {parseFloat(product.currentStockUnits)} {product.unit}
+                          </p>
+                        )}
                       </div>
                     </button>
                     <div className="mt-2 flex justify-end">
@@ -259,7 +246,7 @@ export default function ProductListPage() {
                         {product.salePrice !== null ? `RM ${parseFloat(product.salePrice).toFixed(2)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
-                        {parseFloat(product.currentStockUnits)}
+                        {canUseFeature('products.stock_tracking') ? parseFloat(product.currentStockUnits) : '—'}
                       </td>
                       <td className="px-4 py-3 text-gray-500">{product.unit}</td>
                       <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>

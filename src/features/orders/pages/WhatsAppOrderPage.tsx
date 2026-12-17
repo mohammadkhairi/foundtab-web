@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
 type ParsedItem = {
   itemName: string
@@ -24,6 +25,7 @@ export default function WhatsAppOrderPage() {
   const navigate = useNavigate()
   const { refreshToken } = useAuth()
   const t = useT()
+  const { canUseFeature } = useFeatureFlags()
 
   const [message, setMessage] = useState('')
   const [parsing, setParsing] = useState(false)
@@ -33,15 +35,17 @@ export default function WhatsAppOrderPage() {
   const [products, setProducts] = useState<Array<{ id: string; name: string }>>([])
   const [itemProductLinks, setItemProductLinks] = useState<Record<number, { productId: string; productName: string }>>({})
 
+  const canLinkProduct = canUseFeature('sales.product_linking')
+
   useEffect(() => {
-    if (!parsed) return
+    if (!parsed || !canLinkProduct) return
     void refreshToken().then((tok) => {
       if (!tok) return
       apiFetch<{ items: Array<{ id: string; name: string }> }>('/api/v1/products', { token: tok })
         .then((res) => setProducts(res.items))
         .catch(() => {})
     })
-  }, [parsed])
+  }, [parsed, canLinkProduct])
 
   async function handleParse() {
     if (!message.trim()) { setError(t('orders_errorPasteFirst')); return }
@@ -178,22 +182,24 @@ export default function WhatsAppOrderPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-gray-800">{item.itemName}</p>
                         <p className="text-xs text-gray-400">x{item.quantity}</p>
-                        <select
-                          className="text-xs border border-gray-200 rounded-lg px-2 py-1 mt-1 w-full"
-                          value={itemProductLinks[i]?.productId ?? ''}
-                          onChange={(e) => {
-                            const product = products.find((p) => p.id === e.target.value)
-                            setItemProductLinks((prev) => ({
-                              ...prev,
-                              [i]: product ? { productId: product.id, productName: product.name } : undefined as unknown as { productId: string; productName: string },
-                            }))
-                          }}
-                        >
-                          <option value="">Link to product (optional)</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                          ))}
-                        </select>
+                        {canUseFeature('sales.product_linking') && (
+                          <select
+                            className="text-xs border border-gray-200 rounded-lg px-2 py-1 mt-1 w-full"
+                            value={itemProductLinks[i]?.productId ?? ''}
+                            onChange={(e) => {
+                              const product = products.find((p) => p.id === e.target.value)
+                              setItemProductLinks((prev) => ({
+                                ...prev,
+                                [i]: product ? { productId: product.id, productName: product.name } : undefined as unknown as { productId: string; productName: string },
+                              }))
+                            }}
+                          >
+                            <option value="">Link to product (optional)</option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                       {item.totalPrice !== null && (
                         <p className="text-sm text-gray-700 whitespace-nowrap">

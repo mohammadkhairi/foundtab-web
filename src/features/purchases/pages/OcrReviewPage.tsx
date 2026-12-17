@@ -6,6 +6,8 @@ import { useT } from '../../../hooks/useT'
 import SearchableSelect from '../../../components/SearchableSelect'
 import UnitSelect from '../../../components/UnitSelect'
 import { useUserPreferences } from '../../../contexts/UserPreferencesContext'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import type { RawMaterial } from '../../../types'
 
 type OcrItem = {
   itemName: string
@@ -35,8 +37,6 @@ type ReviewItem = OcrItem & {
 }
 
 type FieldState = { supplierName: string; receiptDate: string; totalAmount: string }
-type RawMaterial = { id: string; name: string; baseUnit: string }
-
 type Phase = 'upload' | 'summary' | 'review' | 'confirm' | 'saving'
 
 const FEE_KEYWORDS = ['gst', 'sst', 'service charge', 'discount', 'rounding', 'fee', 'tax', 'charge']
@@ -67,6 +67,7 @@ export default function OcrReviewPage() {
   const { refreshToken } = useAuth()
   const t = useT()
   const { preferences, patchPreferences } = useUserPreferences()
+  const { canUseFeature } = useFeatureFlags()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [phase, setPhase] = useState<Phase>('upload')
@@ -469,23 +470,26 @@ export default function OcrReviewPage() {
         }),
         token: freshToken,
       })
-      const submitted = await apiFetch<{ items: Array<{ id: string; rawMaterialId: string | null }> }>(
-        `/api/v1/purchases/${draft.id}/submit`,
-        { method: 'POST', token: freshToken },
-      )
-      for (let i = 0; i < variantQueue.length; i++) {
-        const { names } = variantQueue[i]!
-        if (!names.length) continue
-        const submittedItem = submitted?.items?.[i]
-        if (!submittedItem?.rawMaterialId) continue
-        for (const variantName of names) {
-          try {
-            await apiFetch(`/api/v1/raw-materials/${submittedItem.rawMaterialId}/variants`, {
-              method: 'POST',
-              body: JSON.stringify({ name: variantName }),
-              token: freshToken,
-            })
-          } catch { /* non-fatal */ }
+      // Only submit (which updates stock) when the feature is enabled
+      if (canUseFeature('purchases.stock_update')) {
+        const submitted = await apiFetch<{ items: Array<{ id: string; rawMaterialId: string | null }> }>(
+          `/api/v1/purchases/${draft.id}/submit`,
+          { method: 'POST', token: freshToken },
+        )
+        for (let i = 0; i < variantQueue.length; i++) {
+          const { names } = variantQueue[i]!
+          if (!names.length) continue
+          const submittedItem = submitted?.items?.[i]
+          if (!submittedItem?.rawMaterialId) continue
+          for (const variantName of names) {
+            try {
+              await apiFetch(`/api/v1/raw-materials/${submittedItem.rawMaterialId}/variants`, {
+                method: 'POST',
+                body: JSON.stringify({ name: variantName }),
+                token: freshToken,
+              })
+            } catch { /* non-fatal */ }
+          }
         }
       }
       void apiFetch('/api/v1/purchases/ocr-draft', { method: 'DELETE', token: freshToken })
@@ -722,12 +726,14 @@ export default function OcrReviewPage() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-900 mb-3">Do you want to track this in your stock?</p>
-                      <button
-                        onClick={() => trackItem(reviewIdx)}
-                        className="w-full flex items-center gap-3 p-3 bg-brand-50 border border-brand-200 rounded-xl text-sm font-medium text-brand-700 mb-2"
-                      >
-                        <span>✓</span> Yes, track this item
-                      </button>
+                      {canUseFeature('purchases.link_raw_materials') && (
+                        <button
+                          onClick={() => trackItem(reviewIdx)}
+                          className="w-full flex items-center gap-3 p-3 bg-brand-50 border border-brand-200 rounded-xl text-sm font-medium text-brand-700 mb-2"
+                        >
+                          <span>✓</span> Yes, track this item
+                        </button>
+                      )}
                       <button
                         onClick={() => skipItem(reviewIdx)}
                         className="w-full flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600"

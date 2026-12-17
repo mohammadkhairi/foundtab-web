@@ -4,9 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
-
-type RecipeOutput = { productId: string; quantityPerBatch: string; unit: string | null }
-type Recipe = { id: string; name: string; outputs: RecipeOutput[] }
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import type { Recipe } from '../../../types'
 
 type LinkedOrderItem = {
   itemName: string
@@ -66,11 +65,13 @@ export default function ProductionFormPage() {
   const queryClient = useQueryClient()
   const { token, refreshToken } = useAuth()
   const t = useT()
+  const { canUseFeature } = useFeatureFlags()
 
   // Single-recipe mode state
   const [recipeId, setRecipeId] = useState('')
   const [batchCount, setBatchCount] = useState('1')
   const [notes, setNotes] = useState('')
+  const [productName, setProductName] = useState('')
   const [preview, setPreview] = useState<ProductionPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
@@ -195,9 +196,14 @@ export default function ProductionFormPage() {
 
   async function handleSingleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!recipeId) { setError(t('productions_errorSelectRecipe')); return }
+    const stockConsumeEnabled = canUseFeature('productions.stock_consume')
+    if (stockConsumeEnabled) {
+      if (!recipeId) { setError(t('productions_errorSelectRecipe')); return }
+    } else {
+      if (!productName.trim()) { setError('Please enter a product name.'); return }
+    }
     if (!batchCount || parseFloat(batchCount) <= 0) { setError(t('productions_errorQuantity')); return }
-    if (preview && !preview.sufficient) {
+    if (stockConsumeEnabled && preview && !preview.sufficient) {
       setError(`Not enough ingredients. Max you can make: ${preview.maxBatchCount} batches.`)
       return
     }
@@ -208,12 +214,20 @@ export default function ProductionFormPage() {
     try {
       await apiFetch('/api/v1/productions', {
         method: 'POST',
-        body: JSON.stringify({
-          recipeId,
-          batchCount: parseFloat(batchCount),
-          ...(notes.trim() ? { notes: notes.trim() } : {}),
-          ...(fromOrderId ? { orderId: fromOrderId } : {}),
-        }),
+        body: JSON.stringify(
+          stockConsumeEnabled
+            ? {
+                recipeId,
+                batchCount: parseFloat(batchCount),
+                ...(notes.trim() ? { notes: notes.trim() } : {}),
+                ...(fromOrderId ? { orderId: fromOrderId } : {}),
+              }
+            : {
+                productName: productName.trim(),
+                batchCount: parseFloat(batchCount),
+                ...(fromOrderId ? { orderId: fromOrderId } : {}),
+              },
+        ),
         token: freshToken,
       })
       void queryClient.invalidateQueries({ queryKey: ['productions'] })
@@ -446,34 +460,51 @@ export default function ProductionFormPage() {
 
   // ── Single-recipe fields (original) ──
   const selected = recipes.find((r) => r.id === recipeId)
+  const stockConsumeEnabled = canUseFeature('productions.stock_consume')
   const singleFields = (
     <>
       {orderBanner}
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="recipe-select">
-          {t('productions_recipeLabel')} <span className="text-red-500">*</span>
-        </label>
-        {recipesLoading ? (
-          <div className="h-10 bg-gray-100 rounded-lg animate-pulse" />
-        ) : (
-          <select
-            id="recipe-select"
-            value={recipeId}
-            onChange={(e) => setRecipeId(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
-          >
-            <option value="">{t('productions_selectRecipePlaceholder')}</option>
-            {recipes.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
+      {stockConsumeEnabled ? (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="recipe-select">
+            {t('productions_recipeLabel')} <span className="text-red-500">*</span>
+          </label>
+          {recipesLoading ? (
+            <div className="h-10 bg-gray-100 rounded-lg animate-pulse" />
+          ) : (
+            <select
+              id="recipe-select"
+              value={recipeId}
+              onChange={(e) => setRecipeId(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
+            >
+              <option value="">{t('productions_selectRecipePlaceholder')}</option>
+              {recipes.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      ) : (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="product-name">
+            Product name <span className="text-red-500">*</span>
+          </label>
+          <input
+            id="product-name"
+            type="text"
+            value={productName}
+            onChange={(e) => setProductName(e.target.value)}
+            placeholder="e.g. Chocolate Cake"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+      )}
 
-      {selected && selected.outputs.length > 0 && (
+      {stockConsumeEnabled && selected && selected.outputs.length > 0 && (
         <div className="bg-brand-50 border border-brand-100 rounded-lg px-3 py-2.5">
           <p className="text-xs font-medium text-brand-700 mb-1">{t('productions_outputs')}</p>
           <ul className="space-y-0.5">
@@ -518,7 +549,7 @@ export default function ProductionFormPage() {
         />
       </div>
 
-      {recipeId && batchCount && parseFloat(batchCount) > 0 && (
+      {stockConsumeEnabled && recipeId && batchCount && parseFloat(batchCount) > 0 && (
         <button
           type="button"
           onClick={() => void fetchPreview()}
@@ -531,7 +562,7 @@ export default function ProductionFormPage() {
 
       {previewError && <p className="text-xs text-red-500">{previewError}</p>}
 
-      {preview && (
+      {stockConsumeEnabled && preview && (
         <div className="space-y-2">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
             Ingredient check

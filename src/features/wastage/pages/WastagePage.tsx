@@ -8,6 +8,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
 import RecordWastageModal from '../components/RecordWastageModal'
+import type { ListResponse } from '../../../types'
 
 type WastageLog = {
   id: string
@@ -20,13 +21,6 @@ type WastageLog = {
   notes: string | null
   estimatedValueMyr: string | null
   createdAt: string
-}
-
-type ListResponse = {
-  items: WastageLog[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 type WastageStats = {
@@ -60,7 +54,7 @@ export default function WastagePage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['wastage', page],
-    queryFn: () => apiFetch<ListResponse>(`/api/v1/wastage?page=${page}`, { token }),
+    queryFn: () => apiFetch<ListResponse<WastageLog>>(`/api/v1/wastage?page=${page}`, { token }),
     enabled: !!token,
   })
 

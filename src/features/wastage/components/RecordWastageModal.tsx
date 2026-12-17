@@ -3,26 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
+import { FETCH_ALL_PAGE_SIZE } from '../../../config/constants'
+import type { ListResponse, RawMaterial } from '../../../types'
 
 type Product = {
   id: string
   name: string
   unit: string
   currentStockUnits: string
-}
-
-type RawMaterial = {
-  id: string
-  name: string
-  baseUnit: string
-  currentStockBaseUnit: string
-}
-
-type ListResponse<T> = {
-  items: T[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 type Props = {
@@ -51,13 +39,13 @@ export default function RecordWastageModal({ preselectedProduct, onClose, onSucc
 
   const { data: productsData } = useQuery({
     queryKey: ['products-all'],
-    queryFn: () => apiFetch<ListResponse<Product>>('/api/v1/products?pageSize=200', { token }),
+    queryFn: () => apiFetch<ListResponse<Product>>(`/api/v1/products?pageSize=${FETCH_ALL_PAGE_SIZE}`, { token }),
     enabled: !!token && entityType === 'PRODUCT' && !preselectedProduct,
   })
 
   const { data: materialsData } = useQuery({
     queryKey: ['raw-materials-all'],
-    queryFn: () => apiFetch<ListResponse<RawMaterial>>('/api/v1/raw-materials?pageSize=200', { token }),
+    queryFn: () => apiFetch<ListResponse<RawMaterial>>(`/api/v1/raw-materials?pageSize=${FETCH_ALL_PAGE_SIZE}`, { token }),
     enabled: !!token && entityType === 'RAW_MATERIAL',
   })
 
