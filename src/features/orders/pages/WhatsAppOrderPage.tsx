@@ -171,9 +171,9 @@ export default function WhatsAppOrderPage() {
           whatsappRawText: message,
           items: items.map((item) => ({
             itemName: item.itemName,
-            quantity: String(item.quantity),
-            pricePerUnit: String(item.pricePerUnit ?? 0),
-            totalPrice: String(item.totalPrice ?? 0),
+            quantity: Number(item.quantity),
+            pricePerUnit: Number(item.pricePerUnit ?? 0),
+            totalPrice: Number(item.totalPrice ?? 0),
             itemType: item.productId ? 'PRODUCT' : 'CATALOGUE',
             productId: item.productId ?? undefined,
           })),

@@ -81,8 +81,11 @@ export default function SalesListPage() {
           <EmptyState
             title={t('sales_emptyTitle')}
             description={t('sales_emptyDesc')}
+            secondaryActionLabel={t('sales_scan')}
+            onSecondaryAction={() => navigate('/sales/scan')}
+            secondaryActionIcon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9V5a2 2 0 012-2h4m6 0h4a2 2 0 012 2v4M3 15v4a2 2 0 002 2h4m6 0h4a2 2 0 002-2v-4M9 12h6" /></svg>}
             actionLabel={t('sales_emptyAction')}
-            onAction={() => navigate('/sales/scan')}
+            onAction={() => navigate('/sales/new')}
           />
         )}
         {!isLoading && !isError && !!items.length && (
@@ -130,8 +133,11 @@ export default function SalesListPage() {
           <EmptyState
             title={t('sales_emptyTitle')}
             description={t('sales_emptyDesc')}
+            secondaryActionLabel={t('sales_scan')}
+            onSecondaryAction={() => navigate('/sales/scan')}
+            secondaryActionIcon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9V5a2 2 0 012-2h4m6 0h4a2 2 0 012 2v4M3 15v4a2 2 0 002 2h4m6 0h4a2 2 0 002-2v-4M9 12h6" /></svg>}
             actionLabel={t('sales_emptyAction')}
-            onAction={() => navigate('/sales/scan')}
+            onAction={() => navigate('/sales/new')}
           />
         )}
         {!isLoading && !isError && !!items.length && (
