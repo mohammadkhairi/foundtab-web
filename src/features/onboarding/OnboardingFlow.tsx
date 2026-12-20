@@ -6,8 +6,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useUserPreferences } from '../../contexts/UserPreferencesContext'
 import { apiFetch } from '../../lib/api'
 import { usePushSubscription } from '../notifications/hooks/usePushSubscription'
-import AndroidInstallPrompt from '../pwa/components/AndroidInstallPrompt'
-import IosInstallBanner from '../pwa/components/IosInstallBanner'
+import { usePWAInstall } from '../../hooks/usePWAInstall'
 import { useT } from '../../hooks/useT'
 import { useLang } from '../../contexts/LangContext'
 
@@ -246,6 +245,8 @@ function OrgStep({ onNext }: { onNext: () => void }) {
 
 function PwaStep({ onNext }: { onNext: () => void }) {
   const t = useT()
+  const pwa = usePWAInstall()
+
   return (
     <div className="px-4 py-8 max-w-sm mx-auto">
       <div className="mb-6 text-center">
@@ -260,15 +261,39 @@ function PwaStep({ onNext }: { onNext: () => void }) {
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-2xl p-4 text-sm text-gray-600 space-y-2 mb-6">
-        <p className="font-medium text-gray-800">{t('onboarding_pwaIosTitle')}</p>
-        <p>{t('onboarding_pwaIosSteps')}</p>
-        <p className="font-medium text-gray-800 pt-1">{t('onboarding_pwaAndroidTitle')}</p>
-        <p>{t('onboarding_pwaAndroidSteps')}</p>
-      </div>
+      {pwa.type === 'installed' && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm text-emerald-700 text-center mb-6">
+          ✓ {t('onboarding_pwaInstalledMsg')}
+        </div>
+      )}
 
-      <AndroidInstallPrompt />
-      <IosInstallBanner />
+      {pwa.type === 'android' && (
+        <button
+          onClick={pwa.install}
+          className="w-full bg-emerald-500 text-white font-semibold py-3 rounded-xl text-sm mb-4 flex items-center justify-center gap-2"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          {t('onboarding_pwaInstallBtn')}
+        </button>
+      )}
+
+      {pwa.type === 'ios' && (
+        <div className="bg-gray-50 rounded-2xl p-4 text-sm text-gray-600 space-y-2 mb-6">
+          <p className="font-medium text-gray-800">{t('onboarding_pwaIosTitle')}</p>
+          <p>{t('onboarding_pwaIosSteps')}</p>
+        </div>
+      )}
+
+      {pwa.type === 'unsupported' && (
+        <div className="bg-gray-50 rounded-2xl p-4 text-sm text-gray-600 space-y-2 mb-6">
+          <p className="font-medium text-gray-800">{t('onboarding_pwaIosTitle')}</p>
+          <p>{t('onboarding_pwaIosSteps')}</p>
+          <p className="font-medium text-gray-800 pt-1">{t('onboarding_pwaAndroidTitle')}</p>
+          <p>{t('onboarding_pwaAndroidSteps')}</p>
+        </div>
+      )}
 
       <button
         onClick={onNext}

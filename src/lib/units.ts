@@ -1,6 +1,6 @@
-/** Formats a number as Malaysian Ringgit, e.g. formatMyr(9.5) → "RM 9.50" */
+/** Formats a number as Malaysian Ringgit, e.g. formatMyr(9500.5) → "RM 9,500.50" */
 export function formatMyr(value: number): string {
-  return `RM ${value.toFixed(2)}`
+  return `RM ${value.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 /** Returns a human-readable quantity string, auto-upgrading small units when sensible. */
