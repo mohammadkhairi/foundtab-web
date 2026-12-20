@@ -79,6 +79,7 @@ export default function OcrReviewPage() {
   const { canUseFeature, isAccessible } = useFeatureFlags()
   const canTrackMaterials = isAccessible('rawMaterials')
   const fileRef = useRef<HTMLInputElement>(null)
+  const galleryRef = useRef<HTMLInputElement>(null)
 
   const [phase, setPhase] = useState<Phase>('upload')
   const [uploading, setUploading] = useState(false)
@@ -635,32 +636,44 @@ export default function OcrReviewPage() {
                 </div>
               </div>
             )}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => { if (e.key === 'Enter') fileRef.current?.click() }}
-              className="bg-white border-2 border-dashed border-brand-300 rounded-2xl p-16 text-center cursor-pointer hover:border-brand-400 transition-colors flex flex-col items-center justify-center min-h-64"
-            >
+            <div className="bg-white border-2 border-dashed border-brand-300 rounded-2xl p-6 text-center flex flex-col items-center justify-center min-h-64 gap-4">
               {uploading ? (
                 <div className="space-y-2">
                   <div className="w-10 h-10 rounded-full border-[3px] border-slate-200 border-t-brand-500 animate-spin mx-auto" />
                   <p className="text-sm text-gray-500">{t('purchases_extracting')}</p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="w-14 h-14 rounded-full bg-brand-100 flex items-center justify-center mx-auto">
-                    <svg className="w-7 h-7 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </div>
-                  <p className="text-sm font-medium text-gray-900">{t('purchases_takePhoto')}</p>
-                  <p className="text-xs text-gray-500">{t('purchases_takePhotoDesc')}</p>
+                <div className="flex gap-4 w-full justify-center">
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="flex-1 flex flex-col items-center gap-2 py-4 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 transition-colors"
+                  >
+                    <div className="w-12 h-12 rounded-full bg-brand-100 flex items-center justify-center">
+                      <svg className="w-6 h-6 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    </div>
+                    <span className="text-xs font-medium text-brand-700">Take Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => galleryRef.current?.click()}
+                    className="flex-1 flex flex-col items-center gap-2 py-4 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center">
+                      <svg className="w-6 h-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <span className="text-xs font-medium text-gray-600">Gallery</span>
+                  </button>
                 </div>
               )}
             </div>
-            <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelect} className="hidden" />
+            <input ref={galleryRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
             <button onClick={() => navigate('/purchases/new')} className="w-full text-brand-600 text-sm font-medium py-2">
               {t('purchases_manualEntry')}
