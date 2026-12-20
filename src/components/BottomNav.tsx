@@ -346,19 +346,21 @@ export default function BottomNav() {
 
         {/* Install + Sign out */}
         <div className="px-3 py-4 border-t border-brand-900 shrink-0 space-y-0.5">
-          {pwa.type === 'android' && (
+          {pwa.type !== 'installed' && (
             <button
-              onClick={() => void pwa.install()}
-              className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-brand-400 hover:bg-white/5 hover:text-brand-200 transition-colors"
+              onClick={() => pwa.type === 'android' ? void pwa.install() : undefined}
+              title={
+                pwa.type === 'ios'
+                  ? 'In Safari: tap Share → Add to Home Screen'
+                  : pwa.type === 'unsupported'
+                  ? 'Open in Chrome or Safari to install'
+                  : undefined
+              }
+              className="flex items-center justify-center gap-2 mx-3 py-2.5 w-[calc(100%-1.5rem)] rounded-lg text-sm font-semibold bg-white text-gray-900 hover:bg-gray-100 transition-colors"
             >
               <DownloadIcon />
-              Install App
+              Download app
             </button>
-          )}
-          {pwa.type === 'ios' && (
-            <div className="px-3 py-2 text-xs text-brand-600 leading-snug">
-              Tap <span className="font-semibold">Share</span> → <span className="font-semibold">Add to Home Screen</span> to install
-            </div>
           )}
           <button
             onClick={() => {
