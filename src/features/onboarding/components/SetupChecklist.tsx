@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useT } from '../../../hooks/useT'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { useMemo } from 'react'
 
 type ChecklistStatus = {
   hasRawMaterials: boolean
@@ -16,6 +18,7 @@ type Props = {
 
 type Step = {
   key: keyof ChecklistStatus
+  moduleKey: string
   label: string
   description: string
   route: string
@@ -25,10 +28,12 @@ type Step = {
 export default function SetupChecklist({ status }: Props) {
   const navigate = useNavigate()
   const t = useT()
+  const { isAccessible, isNameOnly } = useFeatureFlags()
 
-  const STEPS: Step[] = [
+  const ALL_STEPS: Step[] = useMemo(() => [
     {
       key: 'hasRawMaterials',
+      moduleKey: 'rawMaterials',
       label: t('checklist_step_rawMaterial'),
       description: t('checklist_step_rawMaterial_desc'),
       route: '/raw-materials/new',
@@ -36,6 +41,7 @@ export default function SetupChecklist({ status }: Props) {
     },
     {
       key: 'hasProducts',
+      moduleKey: 'products',
       label: t('checklist_step_product'),
       description: t('checklist_step_product_desc'),
       route: '/products/new',
@@ -43,6 +49,7 @@ export default function SetupChecklist({ status }: Props) {
     },
     {
       key: 'hasRecipes',
+      moduleKey: 'recipes',
       label: t('checklist_step_recipe'),
       description: t('checklist_step_recipe_desc'),
       route: '/recipes/new',
@@ -50,6 +57,7 @@ export default function SetupChecklist({ status }: Props) {
     },
     {
       key: 'hasPurchases',
+      moduleKey: 'purchases',
       label: t('checklist_step_purchase'),
       description: t('checklist_step_purchase_desc'),
       route: '/purchases/new',
@@ -57,19 +65,24 @@ export default function SetupChecklist({ status }: Props) {
     },
     {
       key: 'hasOrders',
+      moduleKey: 'orders',
       label: t('checklist_step_order'),
       description: t('checklist_step_order_desc'),
       route: '/orders/new',
       ctaLabel: t('checklist_start'),
     },
-    {
-      key: 'hasProductions',
+    // Production run only shown for PRODUCT_RECORDS — NAME_ONLY users don't use recipe-based production
+    ...(!isNameOnly() ? [{
+      key: 'hasProductions' as keyof ChecklistStatus,
+      moduleKey: 'productions',
       label: t('checklist_step_production'),
       description: t('checklist_step_production_desc'),
       route: '/productions/new',
       ctaLabel: t('checklist_start'),
-    },
-  ]
+    }] : []),
+  ], [t, isNameOnly])
+
+  const STEPS = ALL_STEPS.filter((s) => isAccessible(s.moduleKey))
 
   const doneCount = STEPS.filter((s) => status[s.key]).length
   const allDone = doneCount === STEPS.length

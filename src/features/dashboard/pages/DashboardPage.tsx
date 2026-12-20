@@ -130,7 +130,7 @@ export default function DashboardPage() {
           )}
         </div>
         <div className="flex gap-1 overflow-x-auto pb-0.5">
-          {(['overview', 'targets', 'stock', 'goods'] as Tab[]).map((tabKey) => (
+          {(['overview', 'targets', ...(canUseFeature('dashboard.stock_values') ? ['stock', 'goods'] : [])] as Tab[]).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}

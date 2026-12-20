@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { env } from '../config/env'
 
 export type Plan = 'TRIAL' | 'STARTER' | 'GROWTH' | 'ADVANCE' | 'PRO'
+export type Methodology = 'NAME_ONLY' | 'PRODUCT_RECORDS'
 
 export type ModuleStatus = {
   key: string
@@ -17,18 +18,22 @@ export type ModuleStatus = {
 
 type FlagsResponse = {
   plan: Plan
+  methodology: Methodology
   modules: ModuleStatus[]
   features: Record<string, boolean>
 }
 
 type ContextValue = {
   plan: Plan
+  methodology: Methodology
   modules: ModuleStatus[]
   features: Record<string, boolean>
   loading: boolean
   isAccessible: (key: string) => boolean
   isLocked: (key: string) => boolean
   canUseFeature: (featureKey: string) => boolean
+  isNameOnly: () => boolean
+  isProductRecords: () => boolean
 }
 
 const DEFAULT_MODULES: ModuleStatus[] = [
@@ -44,12 +49,15 @@ const DEFAULT_MODULES: ModuleStatus[] = [
 
 const DEFAULT_CTX: ContextValue = {
   plan: 'STARTER',
+  methodology: 'NAME_ONLY',
   modules: DEFAULT_MODULES,
   features: {},
   loading: true,
   isAccessible: () => true,
   isLocked: () => false,
   canUseFeature: () => true,
+  isNameOnly: () => true,
+  isProductRecords: () => false,
 }
 
 const FeatureFlagsContext = createContext<ContextValue>(DEFAULT_CTX)
@@ -106,6 +114,7 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
   }, [versionData?.version, queryClient])
 
   const plan = data?.plan ?? 'STARTER'
+  const methodology: Methodology = data?.methodology ?? 'NAME_ONLY'
   const modules = data?.modules ?? DEFAULT_MODULES
   const features = data?.features ?? {}
 
@@ -126,8 +135,16 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
     return features[featureKey] ?? false
   }
 
+  function isNameOnly() {
+    return methodology === 'NAME_ONLY'
+  }
+
+  function isProductRecords() {
+    return methodology === 'PRODUCT_RECORDS'
+  }
+
   return (
-    <FeatureFlagsContext.Provider value={{ plan, modules, features, loading: isPending, isAccessible, isLocked, canUseFeature }}>
+    <FeatureFlagsContext.Provider value={{ plan, methodology, modules, features, loading: isPending, isAccessible, isLocked, canUseFeature, isNameOnly, isProductRecords }}>
       {children}
     </FeatureFlagsContext.Provider>
   )

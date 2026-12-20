@@ -36,6 +36,30 @@ test.describe('Production flows', () => {
 
     const recipe = recipes[0]
 
+    // Top up stock for all ingredients so production can proceed
+    for (const ing of recipe.ingredients ?? []) {
+      const rmResp = await page.request.get(`${api}/api/v1/raw-materials/${ing.rawMaterialId}`, { headers })
+      const rmData = await rmResp.json() as { name: string; purchaseUnit: string; currentStockBaseUnit: number }
+      const needed = Number(ing.quantityBaseUnit)
+      const current = Number(rmData.currentStockBaseUnit)
+      if (current < needed) {
+        const topUp = needed * 10
+        const draftResp = await page.request.post(`${api}/api/v1/purchases`, {
+          headers,
+          data: {
+            supplierName: 'E2E Stock Top-up',
+            receiptDate: new Date().toISOString().slice(0, 10),
+            items: [{ rawMaterialId: ing.rawMaterialId, rawMaterialName: rmData.name, quantity: topUp, purchaseUnit: rmData.purchaseUnit, pricePerUnit: 1, totalPrice: topUp }],
+            totalAmount: topUp,
+          },
+        })
+        if (draftResp.status() === 201) {
+          const draft = await draftResp.json() as { id: string }
+          await page.request.post(`${api}/api/v1/purchases/${draft.id}/submit`, { headers })
+        }
+      }
+    }
+
     // Record initial raw material stocks for all ingredients
     type StockMap = Record<string, number>
     const rmStockBefore: StockMap = {}
@@ -112,14 +136,41 @@ test.describe('Production flows', () => {
     const token = await getToken(page)
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 
-    // Need at least one recipe
+    // Need at least one recipe with ingredients
     const recipeResp = await page.request.get(`${api}/api/v1/recipes`, { headers })
-    const recipeData = await recipeResp.json() as { items: Array<{ id: string }> }
+    const recipeData = await recipeResp.json() as {
+      items: Array<{ id: string; ingredients: Array<{ rawMaterialId: string; quantityBaseUnit: number }> }>
+    }
     if ((recipeData.items ?? []).length === 0) {
       test.skip()
       return
     }
-    const recipeId = recipeData.items[0].id
+    const recipe = recipeData.items[0]
+    const recipeId = recipe.id
+
+    // Top up stock for all ingredients so production can proceed
+    for (const ing of recipe.ingredients ?? []) {
+      const rmResp = await page.request.get(`${api}/api/v1/raw-materials/${ing.rawMaterialId}`, { headers })
+      const rmData = await rmResp.json() as { name: string; purchaseUnit: string; currentStockBaseUnit: number }
+      const needed = Number(ing.quantityBaseUnit)
+      const current = Number(rmData.currentStockBaseUnit)
+      if (current < needed) {
+        const topUp = needed * 10
+        const draftResp = await page.request.post(`${api}/api/v1/purchases`, {
+          headers,
+          data: {
+            supplierName: 'E2E Stock Top-up',
+            receiptDate: new Date().toISOString().slice(0, 10),
+            items: [{ rawMaterialId: ing.rawMaterialId, rawMaterialName: rmData.name, quantity: topUp, purchaseUnit: rmData.purchaseUnit, pricePerUnit: 1, totalPrice: topUp }],
+            totalAmount: topUp,
+          },
+        })
+        if (draftResp.status() === 201) {
+          const draft = await draftResp.json() as { id: string }
+          await page.request.post(`${api}/api/v1/purchases/${draft.id}/submit`, { headers })
+        }
+      }
+    }
 
     // Create an order
     const orderResp = await page.request.post(`${api}/api/v1/orders`, {
