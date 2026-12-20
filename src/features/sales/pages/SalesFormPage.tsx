@@ -315,7 +315,7 @@ export default function SalesFormPage() {
                 </div>
               )}
             </div>
-            <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelect} className="hidden" />
+            <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
             <button onClick={() => setTab('manual')} className="w-full text-brand-600 text-sm font-medium py-2">
               Enter manually instead
