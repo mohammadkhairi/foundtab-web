@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { clearStoredToken, getStoredToken } from '../hooks/useAuth'
 import { apiFetch } from '../lib/api'
 import { useT } from '../hooks/useT'
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext'
 import { usePWAInstall } from '../hooks/usePWAInstall'
+import IosInstallSheet from '../features/pwa/components/IosInstallSheet'
 
 function HomeIcon() {
   return (
@@ -128,6 +130,12 @@ export default function DesktopSidebar() {
   const navigate = useNavigate()
   const { isAccessible, isLocked, isNameOnly } = useFeatureFlags()
   const pwa = usePWAInstall()
+  const [showIosSheet, setShowIosSheet] = useState(false)
+
+  function handleInstallClick() {
+    if (pwa.type === 'android') void pwa.install()
+    else if (pwa.type === 'ios') setShowIosSheet(true)
+  }
 
   const NAV_GROUPS: NavGroup[] = [
     {
@@ -240,18 +248,12 @@ export default function DesktopSidebar() {
         })}
       </nav>
 
+      {showIosSheet && <IosInstallSheet onClose={() => setShowIosSheet(false)} />}
       {/* Install + Sign out */}
       <div className="px-3 py-4 border-t border-brand-900 space-y-0.5">
-        {pwa.type !== 'installed' && (
+        {pwa.type !== 'installed' && pwa.type !== 'unsupported' && (
           <button
-            onClick={() => pwa.type === 'android' ? void pwa.install() : undefined}
-            title={
-              pwa.type === 'ios'
-                ? 'In Safari: tap Share → Add to Home Screen'
-                : pwa.type === 'unsupported'
-                ? 'Open in Chrome or Safari to install'
-                : undefined
-            }
+            onClick={handleInstallClick}
             className="flex items-center justify-center gap-2 mx-3 py-2 w-[calc(100%-1.5rem)] rounded-lg text-sm font-semibold bg-white text-gray-900 hover:bg-gray-100 transition-colors"
           >
             <DownloadIcon />
