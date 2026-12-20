@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { clearStoredToken, getStoredToken } from '../../hooks/useAuth'
 import { useAuth } from '../../hooks/useAuth'
 import { useUserPreferences } from '../../contexts/UserPreferencesContext'
@@ -84,6 +85,7 @@ function LangStep({ onNext }: { onNext: () => void }) {
 function OrgStep({ onNext }: { onNext: () => void }) {
   const { token } = useAuth()
   const t = useT()
+  const qc = useQueryClient()
   const [form, setForm] = useState<OrgFormData>({ name: '', registrationNumber: '', industry: 'food', subIndustry: '' })
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -139,6 +141,7 @@ function OrgStep({ onNext }: { onNext: () => void }) {
         }),
         token,
       })
+      void qc.invalidateQueries({ queryKey: ['feature-flags'] })
       onNext()
     } catch {
       setError(t('onboarding_errorCreate'))

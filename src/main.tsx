@@ -15,6 +15,8 @@ function handleOrgNotFound(error: unknown) {
     error.status === 403 &&
     error.message.toLowerCase().includes('no organisation found')
   ) {
+    const path = window.location.pathname
+    if (path === '/onboarding' || path === '/sign-in' || path === '/sign-up') return
     localStorage.removeItem('ft-onboarding-done')
     window.location.replace('/onboarding')
   }
