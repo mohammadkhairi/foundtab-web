@@ -6,9 +6,12 @@ type EmptyStateProps = {
   description?: string
   actionLabel?: string
   onAction?: () => void
+  secondaryActionLabel?: string
+  onSecondaryAction?: () => void
+  secondaryActionIcon?: ReactNode
 }
 
-export default function EmptyState({ icon, title, description, actionLabel, onAction }: EmptyStateProps) {
+export default function EmptyState({ icon, title, description, actionLabel, onAction, secondaryActionLabel, onSecondaryAction, secondaryActionIcon }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
       {icon && (
@@ -18,14 +21,25 @@ export default function EmptyState({ icon, title, description, actionLabel, onAc
       )}
       <h3 className="text-base font-semibold text-gray-900 mb-1.5">{title}</h3>
       {description && <p className="text-sm text-gray-400 mb-6 max-w-xs leading-relaxed">{description}</p>}
-      {actionLabel && onAction && (
-        <button
-          onClick={onAction}
-          className="px-5 py-2.5 bg-brand-500 text-white text-sm font-semibold rounded-lg hover:bg-brand-600 active:bg-brand-700 transition-colors shadow-sm"
-        >
-          {actionLabel}
-        </button>
-      )}
+      <div className="flex flex-col items-center gap-3">
+        {secondaryActionLabel && onSecondaryAction && (
+          <button
+            onClick={onSecondaryAction}
+            className="flex items-center gap-2 px-5 py-2.5 bg-green-500 text-white text-sm font-semibold rounded-lg hover:bg-green-600 active:bg-green-700 transition-colors shadow-sm"
+          >
+            {secondaryActionIcon}
+            {secondaryActionLabel}
+          </button>
+        )}
+        {actionLabel && onAction && (
+          <button
+            onClick={onAction}
+            className="px-5 py-2.5 bg-brand-500 text-white text-sm font-semibold rounded-lg hover:bg-brand-600 active:bg-brand-700 transition-colors shadow-sm"
+          >
+            {actionLabel}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
