@@ -4,8 +4,8 @@
   "description": "Business management for Malaysian home-based food businesses",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "background_color": "#0f172a",
   "orientation": "portrait",
   "icons": [
     {

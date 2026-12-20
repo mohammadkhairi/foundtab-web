@@ -5,6 +5,7 @@ import { apiFetch } from '../lib/api'
 import { useT } from '../hooks/useT'
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext'
 import { usePWAInstall } from '../hooks/usePWAInstall'
+import IosInstallSheet from '../features/pwa/components/IosInstallSheet'
 
 function HomeIcon({ size = 5 }: { size?: number }) {
   return (
@@ -137,7 +138,13 @@ export default function BottomNav() {
   const navigate = useNavigate()
   const { isAccessible, isLocked, isNameOnly } = useFeatureFlags()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [showIosSheet, setShowIosSheet] = useState(false)
   const pwa = usePWAInstall()
+
+  function handleInstallClick() {
+    if (pwa.type === 'android') void pwa.install()
+    else if (pwa.type === 'ios') setShowIosSheet(true)
+  }
 
   const PRIMARY: NavItem[] = [
     { path: '/dashboard', label: t('nav_home'), icon: <HomeIcon />, moduleKey: 'dashboard' },
@@ -241,6 +248,7 @@ export default function BottomNav() {
 
   return (
     <>
+      {showIosSheet && <IosInstallSheet onClose={() => setShowIosSheet(false)} />}
       {/* Bottom nav bar */}
       <nav className="fixed bottom-0 left-0 right-0 md:hidden bg-white border-t border-gray-100 z-20 shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
         <div className="flex">
@@ -346,16 +354,9 @@ export default function BottomNav() {
 
         {/* Install + Sign out */}
         <div className="px-3 py-4 border-t border-brand-900 shrink-0 space-y-0.5">
-          {pwa.type !== 'installed' && (
+          {pwa.type !== 'installed' && pwa.type !== 'unsupported' && (
             <button
-              onClick={() => pwa.type === 'android' ? void pwa.install() : undefined}
-              title={
-                pwa.type === 'ios'
-                  ? 'In Safari: tap Share → Add to Home Screen'
-                  : pwa.type === 'unsupported'
-                  ? 'Open in Chrome or Safari to install'
-                  : undefined
-              }
+              onClick={handleInstallClick}
               className="flex items-center justify-center gap-2 mx-3 py-2.5 w-[calc(100%-1.5rem)] rounded-lg text-sm font-semibold bg-white text-gray-900 hover:bg-gray-100 transition-colors"
             >
               <DownloadIcon />
