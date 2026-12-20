@@ -124,6 +124,7 @@ type NavItem = {
   label: string
   icon: React.ReactNode
   moduleKey?: string
+  requiresProductRecords?: boolean
 }
 
 type NavGroup = {
@@ -134,7 +135,7 @@ type NavGroup = {
 export default function BottomNav() {
   const t = useT()
   const navigate = useNavigate()
-  const { isAccessible, isLocked } = useFeatureFlags()
+  const { isAccessible, isLocked, isNameOnly } = useFeatureFlags()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const pwa = usePWAInstall()
 
@@ -164,17 +165,19 @@ export default function BottomNav() {
     {
       label: 'Production',
       items: [
-        { path: '/recipes', label: t('nav_recipes'), icon: <ClipboardIcon size={4} />, moduleKey: 'recipes' },
-        { path: '/production-templates', label: t('nav_productionTemplates'), icon: <ClipboardIcon size={4} />, moduleKey: 'productions' },
-        { path: '/productions', label: t('nav_productionLog'), icon: <ClipboardIcon size={4} />, moduleKey: 'productions' },
+        { path: '/production', label: 'Production', icon: <ClipboardIcon size={4} />, moduleKey: 'productions' },
+        { path: '/recipes', label: t('nav_recipes'), icon: <ClipboardIcon size={4} />, moduleKey: 'recipes', requiresProductRecords: true },
+        { path: '/production-templates', label: t('nav_productionTemplates'), icon: <ClipboardIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
+        { path: '/productions', label: t('nav_productionLog'), icon: <ClipboardIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
       ],
     },
     {
       label: t('nav_sales'),
       items: [
-        { path: '/catalogue', label: t('nav_catalogue'), icon: <PackageIcon size={4} />, moduleKey: 'orders' },
+        { path: '/catalogue', label: t('nav_catalogue'), icon: <PackageIcon size={4} />, moduleKey: 'products' },
         { path: '/orders', label: t('nav_orders'), icon: <ShoppingBagIcon size={4} />, moduleKey: 'orders' },
-        { path: '/consignments', label: t('nav_consignments'), icon: <ClipboardIcon size={4} /> },
+        { path: '/sales', label: t('nav_sales'), icon: <ReceiptIcon size={4} /> },
+        { path: '/consignments', label: t('nav_consignments'), icon: <ClipboardIcon size={4} />, moduleKey: 'products' },
       ],
     },
     {
@@ -197,6 +200,8 @@ export default function BottomNav() {
   }
 
   function renderDrawerItem(item: NavItem) {
+    if (item.requiresProductRecords && isNameOnly()) return null
+
     if (item.moduleKey) {
       if (!isAccessible(item.moduleKey) && !isLocked(item.moduleKey)) return null
 

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
 import { useT } from '../../../hooks/useT'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
 type ExportType = 'purchases' | 'stock-movements' | 'orders' | 'productions'
 
@@ -27,13 +28,14 @@ export default function DataExportPage() {
   const navigate = useNavigate()
   const { refreshToken } = useAuth()
   const t = useT()
+  const { isNameOnly, isAccessible } = useFeatureFlags()
 
-  const EXPORT_OPTIONS: ExportOption[] = [
+  const EXPORT_OPTIONS: ExportOption[] = useMemo(() => [
     { type: 'purchases', labelKey: 'export_purchases', descKey: 'export_purchasesDesc' },
-    { type: 'stock-movements', labelKey: 'export_stockMovements', descKey: 'export_stockMovementsDesc' },
+    ...(isAccessible('rawMaterials') ? [{ type: 'stock-movements' as ExportType, labelKey: 'export_stockMovements' as const, descKey: 'export_stockMovementsDesc' as const }] : []),
     { type: 'orders', labelKey: 'export_orders', descKey: 'export_ordersDesc' },
-    { type: 'productions', labelKey: 'export_productions', descKey: 'export_productionsDesc' },
-  ]
+    ...(!isNameOnly() ? [{ type: 'productions' as ExportType, labelKey: 'export_productions' as const, descKey: 'export_productionsDesc' as const }] : []),
+  ], [isNameOnly, isAccessible])
 
   const [selected, setSelected] = useState<ExportType>('purchases')
   const [range, setRange] = useState<DateRange>(getCurrentMonthRange())

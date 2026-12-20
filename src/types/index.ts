@@ -81,3 +81,19 @@ export type Order = {
   createdAt: string
   updatedAt?: string
 }
+
+export type SaleRecord = {
+  id: string
+  status: 'DRAFT' | 'SUBMITTED'
+  source: 'MANUAL' | 'SCAN'
+  saleDate: string
+  grossSales: string | null
+  netSales: string | null
+  cashAmount: string | null
+  cardAmount: string | null
+  refunds: string | null
+  discounts: string | null
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}

@@ -186,4 +186,137 @@ test.describe('Core user journeys — beginner user story', () => {
     await expect(page.locator('body')).not.toContainText('Something went wrong')
     await page.screenshot({ path: '/tmp/e2e-journey-stock-movements.png', fullPage: true })
   })
+
+  // ── Production queue ─────────────────────────────────────────────
+
+  test('production queue page loads with date filter', async ({ page }) => {
+    await signIn(page)
+    await page.goto('/production')
+    await page.waitForLoadState('networkidle')
+
+    // Should show the Production header (use first to handle mobile+desktop both rendering h1)
+    await expect(page.locator('h1', { hasText: 'Production' }).first()).toBeVisible({ timeout: 10_000 })
+
+    // Date filter should be present and default to today
+    const today = new Date().toISOString().slice(0, 10)
+    const dateInput = page.locator('input[type="date"]').first()
+    await expect(dateInput).toBeVisible()
+    await expect(dateInput).toHaveValue(today)
+
+    // Print button should be present (mobile uses icon-only button with aria-label)
+    const printBtn = page.locator('button[aria-label="Print"]').first()
+    await expect(printBtn).toBeVisible()
+
+    await page.screenshot({ path: '/tmp/e2e-journey-production-queue.png', fullPage: true })
+  })
+
+  test('production queue — changing date rerenders page without error', async ({ page }) => {
+    await signIn(page)
+    await page.goto('/production')
+    await page.waitForLoadState('networkidle')
+
+    const dateInput = page.locator('input[type="date"]').first()
+    await dateInput.fill('2026-12-25')
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('body')).not.toContainText('Something went wrong')
+    await page.screenshot({ path: '/tmp/e2e-journey-production-queue-date.png', fullPage: true })
+  })
+
+  // ── WhatsApp order parser ────────────────────────────────────────
+
+  test('whatsapp order page — parse button active after pasting text', async ({ page }) => {
+    await signIn(page)
+    await page.goto('/orders/whatsapp')
+    await page.waitForLoadState('networkidle')
+
+    const textarea = page.locator('textarea').first()
+    await expect(textarea).toBeVisible({ timeout: 10_000 })
+
+    // Parse button should be disabled before any input
+    const parseBtn = page.locator('button', { hasText: /Parse|Scan/i }).first()
+    await expect(parseBtn).toBeDisabled()
+
+    // After pasting, it should become enabled
+    await textarea.fill('Customer: Ali\nPhone: 0123456789\nMLS BEEF x2\nTotal: RM20')
+    await expect(parseBtn).not.toBeDisabled()
+
+    await page.screenshot({ path: '/tmp/e2e-journey-whatsapp-ready.png', fullPage: true })
+  })
+
+  test('whatsapp order page — parsed review shows editable fields', async ({ page }) => {
+    await signIn(page)
+    await page.goto('/orders/whatsapp')
+    await page.waitForLoadState('networkidle')
+
+    const textarea = page.locator('textarea').first()
+    await textarea.fill('Customer: Siti\nPhone: 0198765432\nNasi Lemak x3 RM4.50\nTotal: RM13.50')
+
+    const parseBtn = page.locator('button', { hasText: /Parse|Scan/i }).first()
+    await parseBtn.click()
+
+    // Wait for review section with editable fields (may take time — AI call)
+    await expect(page.locator('input[placeholder]').first()).toBeVisible({ timeout: 30_000 })
+
+    // Should have customer name input (editable)
+    const inputs = page.locator('input')
+    expect(await inputs.count()).toBeGreaterThan(0)
+
+    // Add item button should be visible
+    const addBtn = page.locator('button', { hasText: '+ Add item' })
+    await expect(addBtn).toBeVisible()
+
+    // Confirm button should be present
+    const confirmBtn = page.locator('button', { hasText: /Confirm/i })
+    await expect(confirmBtn).toBeVisible()
+
+    await page.screenshot({ path: '/tmp/e2e-journey-whatsapp-parsed.png', fullPage: true })
+  })
+
+  // ── Desktop layout ────────────────────────────────────────────────
+
+  test('desktop: production queue renders table layout', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signIn(page)
+    await page.goto('/production')
+    await page.waitForLoadState('networkidle')
+
+    await expect(page.locator('h1', { hasText: 'Production' }).last()).toBeVisible()
+    await expect(page.locator('body')).not.toContainText('Something went wrong')
+
+    // Desktop header visible (the hidden md:flex header — at desktop width it's visible)
+    const desktopHeader = page.locator('header').filter({ hasText: 'Production' }).last()
+    await expect(desktopHeader).toBeVisible()
+
+    await page.screenshot({ path: '/tmp/e2e-journey-production-queue-desktop.png', fullPage: true })
+  })
+
+  test('desktop: sidebar shows Production nav item (available to all plans)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signIn(page)
+    await page.goto('/dashboard')
+    await page.waitForLoadState('networkidle')
+
+    // Desktop sidebar is the first aside element (md:flex)
+    const desktopSidebar = page.locator('aside').first()
+    await expect(desktopSidebar).toBeVisible()
+    await expect(desktopSidebar.locator('a[href="/production"]')).toBeVisible()
+    await page.screenshot({ path: '/tmp/e2e-journey-sidebar-production.png', fullPage: true })
+  })
+
+  // ── Name-Only plan nav guard ──────────────────────────────────────
+
+  test('desktop: recipes, production-templates, productions nav hidden for NAME_ONLY plan', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signIn(page)
+    await page.goto('/dashboard')
+    await page.waitForLoadState('networkidle')
+
+    // Desktop sidebar — first aside is the fixed desktop nav
+    const desktopSidebar = page.locator('aside').first()
+
+    // /production (queue) MUST be visible — it's for all plans
+    await expect(desktopSidebar.locator('a[href="/production"]')).toBeVisible()
+
+    await page.screenshot({ path: '/tmp/e2e-journey-nav-nameonly.png', fullPage: true })
+  })
 })

@@ -21,31 +21,72 @@ type ParsedOrder = {
   totalAmount: number | null
 }
 
+type EditableItem = ParsedItem & {
+  productId: string | null
+  productName: string | null
+}
+
+type Product = { id: string; name: string; unit: string }
+
+function emptyItem(): EditableItem {
+  return { itemName: '', quantity: 1, pricePerUnit: null, totalPrice: null, productId: null, productName: null }
+}
+
 export default function WhatsAppOrderPage() {
   const navigate = useNavigate()
   const { refreshToken } = useAuth()
   const t = useT()
-  const { canUseFeature } = useFeatureFlags()
+  const { canUseFeature, isProductRecords } = useFeatureFlags()
 
   const [message, setMessage] = useState('')
   const [parsing, setParsing] = useState(false)
   const [parsed, setParsed] = useState<ParsedOrder | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [products, setProducts] = useState<Array<{ id: string; name: string }>>([])
-  const [itemProductLinks, setItemProductLinks] = useState<Record<number, { productId: string; productName: string }>>({})
 
+  // Editable fields
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [deliveryDate, setDeliveryDate] = useState('')
+  const [notes, setNotes] = useState('')
+  const [items, setItems] = useState<EditableItem[]>([])
+
+  // Product linking
+  const [products, setProducts] = useState<Product[]>([])
   const canLinkProduct = canUseFeature('sales.product_linking')
+  const productRecordsMode = isProductRecords()
+
+  // Quick-create modal
+  const [createModalIdx, setCreateModalIdx] = useState<number | null>(null)
+  const [newProductName, setNewProductName] = useState('')
+  const [newProductUnit, setNewProductUnit] = useState('pcs')
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (!parsed || !canLinkProduct) return
     void refreshToken().then((tok) => {
       if (!tok) return
-      apiFetch<{ items: Array<{ id: string; name: string }> }>('/api/v1/products', { token: tok })
+      apiFetch<{ items: Product[] }>('/api/v1/products', { token: tok })
         .then((res) => setProducts(res.items))
         .catch(() => {})
     })
   }, [parsed, canLinkProduct])
+
+  function hydrate(result: ParsedOrder) {
+    setParsed(result)
+    setCustomerName(result.customerName?.toUpperCase() ?? '')
+    setCustomerPhone(result.customerPhone ?? '')
+    setDeliveryDate(result.deliveryDate ?? '')
+    setNotes(result.notes ?? '')
+    setItems(
+      result.items.map((item) => ({
+        ...item,
+        itemName: item.itemName?.toUpperCase() ?? item.itemName,
+        productId: null,
+        productName: null,
+      })),
+    )
+  }
 
   async function handleParse() {
     if (!message.trim()) { setError(t('orders_errorPasteFirst')); return }
@@ -59,19 +100,55 @@ export default function WhatsAppOrderPage() {
         body: JSON.stringify({ text: message }),
         token: freshToken,
       })
-      setParsed({
-        ...result,
-        customerName: result.customerName?.toUpperCase() ?? null,
-        items: result.items.map((item) => ({ ...item, itemName: item.itemName?.toUpperCase() ?? item.itemName })),
-      })
+      hydrate(result)
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message)
-      } else {
-        setError(t('orders_errorParse'))
-      }
+      setError(err instanceof ApiError ? err.message : t('orders_errorParse'))
     } finally {
       setParsing(false)
+    }
+  }
+
+  function updateItem(i: number, patch: Partial<EditableItem>) {
+    setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)))
+  }
+
+  function removeItem(i: number) {
+    setItems((prev) => prev.filter((_, idx) => idx !== i))
+  }
+
+  function addItem() {
+    setItems((prev) => [...prev, emptyItem()])
+  }
+
+  function linkProduct(i: number, productId: string) {
+    const product = products.find((p) => p.id === productId)
+    updateItem(i, {
+      productId: product?.id ?? null,
+      productName: product?.name ?? null,
+      itemName: product ? product.name.toUpperCase() : items[i].itemName,
+    })
+  }
+
+  async function handleQuickCreate(i: number) {
+    if (!newProductName.trim()) return
+    const freshToken = await refreshToken()
+    if (!freshToken) return
+    setCreating(true)
+    try {
+      const created = await apiFetch<Product>('/api/v1/products/quick-create', {
+        method: 'POST',
+        body: JSON.stringify({ name: newProductName.trim(), unit: newProductUnit.trim() }),
+        token: freshToken,
+      })
+      setProducts((prev) => [...prev, created])
+      updateItem(i, { productId: created.id, productName: created.name, itemName: created.name.toUpperCase() })
+      setCreateModalIdx(null)
+      setNewProductName('')
+      setNewProductUnit('pcs')
+    } catch {
+      // silent — user stays in modal
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -85,24 +162,27 @@ export default function WhatsAppOrderPage() {
       const created = await apiFetch<{ id: string }>('/api/v1/orders', {
         method: 'POST',
         body: JSON.stringify({
-          ...parsed,
-          fulfillmentDate: parsed.deliveryDate ?? undefined,
+          customerName: customerName || undefined,
+          customerPhone: customerPhone || undefined,
+          notes: notes || undefined,
+          fulfillmentDate: deliveryDate || undefined,
+          totalAmount: parsed.totalAmount ?? undefined,
           channel: 'WHATSAPP',
-          items: parsed.items.map((item, i) => ({
-            ...item,
-            itemType: itemProductLinks[i] ? 'PRODUCT' : undefined,
-            productId: itemProductLinks[i]?.productId,
+          whatsappRawText: message,
+          items: items.map((item) => ({
+            itemName: item.itemName,
+            quantity: String(item.quantity),
+            pricePerUnit: String(item.pricePerUnit ?? 0),
+            totalPrice: String(item.totalPrice ?? 0),
+            itemType: item.productId ? 'PRODUCT' : 'CATALOGUE',
+            productId: item.productId ?? undefined,
           })),
         }),
         token: freshToken,
       })
       navigate(`/orders/${created.id}`)
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message)
-      } else {
-        setError(t('orders_errorSaveOrder'))
-      }
+      setError(err instanceof ApiError ? err.message : t('orders_errorSaveOrder'))
     } finally {
       setSaving(false)
     }
@@ -154,76 +234,171 @@ export default function WhatsAppOrderPage() {
               <p className="text-xs text-green-700 font-medium">{t('orders_reviewParsed')}</p>
             </div>
 
+            {/* Customer fields — all editable */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-xs text-gray-500">{t('orders_customerName')}</p>
-                  <p className="font-medium text-gray-900">{parsed.customerName ?? '—'}</p>
+                  <label className="block text-xs text-gray-500 mb-1">{t('orders_customerName')}</label>
+                  <input
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value.toUpperCase())}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">{t('orders_customerPhone')}</p>
-                  <p className="font-medium text-gray-900">{parsed.customerPhone ?? '—'}</p>
+                  <label className="block text-xs text-gray-500 mb-1">{t('orders_customerPhone')}</label>
+                  <input
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
                 </div>
-                {parsed.deliveryDate && (
-                  <div className="col-span-2">
-                    <p className="text-xs text-gray-500">{t('orders_deliveryDate')}</p>
-                    <p className="font-medium text-gray-900">{parsed.deliveryDate}</p>
-                  </div>
-                )}
+                <div className="col-span-2">
+                  <label className="block text-xs text-gray-500 mb-1">{t('orders_deliveryDate')}</label>
+                  <input
+                    type="date"
+                    value={deliveryDate}
+                    onChange={(e) => setDeliveryDate(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs text-gray-500 mb-1">{t('orders_notes')}</label>
+                  <input
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
+                </div>
               </div>
             </div>
 
-            {parsed.items.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
-                <p className="text-xs font-medium text-gray-600 mb-3">{t('orders_items')}</p>
-                <ul className="space-y-2">
-                  {parsed.items.map((item, i) => (
-                    <li key={i} className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-gray-800">{item.itemName}</p>
-                        <p className="text-xs text-gray-400">x{item.quantity}</p>
-                        {canUseFeature('sales.product_linking') && (
-                          <select
-                            className="text-xs border border-gray-200 rounded-lg px-2 py-1 mt-1 w-full"
-                            value={itemProductLinks[i]?.productId ?? ''}
-                            onChange={(e) => {
-                              const product = products.find((p) => p.id === e.target.value)
-                              setItemProductLinks((prev) => ({
-                                ...prev,
-                                [i]: product ? { productId: product.id, productName: product.name } : undefined as unknown as { productId: string; productName: string },
-                              }))
-                            }}
-                          >
-                            <option value="">Link to product (optional)</option>
-                            {products.map((p) => (
-                              <option key={p.id} value={p.id}>{p.name}</option>
-                            ))}
-                          </select>
+            {/* Items — editable rows */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
+              <p className="text-xs font-medium text-gray-600 mb-3">{t('orders_items')}</p>
+              <ul className="space-y-3">
+                {items.map((item, i) => (
+                  <li key={i} className="border border-gray-100 rounded-xl p-3 space-y-2">
+                    <div className="flex items-start gap-2">
+                      <div className="flex-1 space-y-2">
+                        {/* Item name */}
+                        <input
+                          value={item.itemName}
+                          onChange={(e) => updateItem(i, { itemName: e.target.value.toUpperCase() })}
+                          placeholder="Item name"
+                          className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                        />
+                        {/* Qty + price row */}
+                        <div className="flex gap-2">
+                          <div className="w-20">
+                            <label className="block text-[10px] text-gray-400 mb-0.5">Qty</label>
+                            <input
+                              type="number"
+                              min={1}
+                              value={item.quantity}
+                              onChange={(e) => updateItem(i, { quantity: parseFloat(e.target.value) || 1 })}
+                              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                            />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-[10px] text-gray-400 mb-0.5">Price/unit</label>
+                            <input
+                              type="number"
+                              min={0}
+                              step={0.01}
+                              value={item.pricePerUnit ?? ''}
+                              onChange={(e) => {
+                                const v = e.target.value === '' ? null : parseFloat(e.target.value)
+                                updateItem(i, { pricePerUnit: v, totalPrice: v !== null ? v * item.quantity : null })
+                              }}
+                              placeholder="0.00"
+                              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                            />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-[10px] text-gray-400 mb-0.5">Total</label>
+                            <input
+                              type="number"
+                              min={0}
+                              step={0.01}
+                              value={item.totalPrice ?? ''}
+                              onChange={(e) => updateItem(i, { totalPrice: e.target.value === '' ? null : parseFloat(e.target.value) })}
+                              placeholder="0.00"
+                              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Product linking — Product Records users */}
+                        {canLinkProduct && (
+                          <div className="flex items-center gap-2">
+                            {item.productId ? (
+                              <div className="flex-1 flex items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1 text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-medium">
+                                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 015.656 0l4-4a4 4 0 01-5.656-5.656l-1.102 1.101" /></svg>
+                                  {item.productName}
+                                </span>
+                                <button
+                                  onClick={() => updateItem(i, { productId: null, productName: null })}
+                                  className="text-xs text-gray-400 hover:text-red-500"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex-1 flex items-center gap-1.5">
+                                <select
+                                  className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
+                                  value=""
+                                  onChange={(e) => { if (e.target.value) linkProduct(i, e.target.value) }}
+                                >
+                                  <option value="">Link to product…</option>
+                                  {products.map((p) => (
+                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                  ))}
+                                </select>
+                                {productRecordsMode && (
+                                  <button
+                                    onClick={() => { setCreateModalIdx(i); setNewProductName(item.itemName) }}
+                                    className="text-xs text-brand-600 border border-brand-200 rounded-lg px-2 py-1.5 hover:bg-brand-50 whitespace-nowrap"
+                                  >
+                                    + New
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         )}
                       </div>
-                      {item.totalPrice !== null && (
-                        <p className="text-sm text-gray-700 whitespace-nowrap">
-                          RM {item.totalPrice.toFixed(2)}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {parsed.totalAmount !== null && (
-                  <div className="border-t border-gray-100 mt-3 pt-3 flex justify-between">
-                    <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                    <p className="text-sm font-semibold text-gray-900">RM {parsed.totalAmount.toFixed(2)}</p>
-                  </div>
-                )}
-              </div>
-            )}
 
-            {parsed.notes && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
-                <p className="text-xs text-gray-500 mb-1">{t('orders_notes')}</p>
-                <p className="text-sm text-gray-700">{parsed.notes}</p>
-              </div>
-            )}
+                      {/* Delete row */}
+                      <button
+                        onClick={() => removeItem(i)}
+                        className="mt-0.5 text-gray-300 hover:text-red-500 transition-colors"
+                        aria-label="Remove item"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Add row */}
+              <button
+                onClick={addItem}
+                className="mt-3 w-full border border-dashed border-gray-300 text-gray-500 text-xs py-2 rounded-xl hover:border-brand-400 hover:text-brand-600 transition-colors"
+              >
+                + Add item
+              </button>
+
+              {parsed.totalAmount !== null && (
+                <div className="border-t border-gray-100 mt-3 pt-3 flex justify-between">
+                  <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
+                  <p className="text-sm font-semibold text-gray-900">RM {parsed.totalAmount.toFixed(2)}</p>
+                </div>
+              )}
+            </div>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -236,7 +411,7 @@ export default function WhatsAppOrderPage() {
               </button>
               <button
                 onClick={() => void handleConfirm()}
-                disabled={saving}
+                disabled={saving || items.length === 0}
                 className="flex-1 bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60"
               >
                 {saving ? t('common_saving') : t('common_confirm')}
@@ -245,6 +420,50 @@ export default function WhatsAppOrderPage() {
           </>
         )}
       </div>
+
+      {/* Quick-create product modal */}
+      {createModalIdx !== null && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setCreateModalIdx(null)}>
+          <div className="bg-white rounded-t-2xl w-full max-w-sm p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-base font-semibold text-gray-900">Create new product</h2>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Product name</label>
+                <input
+                  value={newProductName}
+                  onChange={(e) => setNewProductName(e.target.value)}
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Unit</label>
+                <input
+                  value={newProductUnit}
+                  onChange={(e) => setNewProductUnit(e.target.value)}
+                  placeholder="pcs, kg, litre…"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setCreateModalIdx(null)}
+                className="flex-1 border border-gray-300 text-gray-700 font-medium py-2.5 rounded-xl text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void handleQuickCreate(createModalIdx)}
+                disabled={creating || !newProductName.trim()}
+                className="flex-1 bg-brand-500 text-white font-semibold py-2.5 rounded-xl text-sm disabled:opacity-60"
+              >
+                {creating ? 'Creating…' : 'Create & link'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

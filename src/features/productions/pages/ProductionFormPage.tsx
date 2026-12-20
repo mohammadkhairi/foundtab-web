@@ -21,6 +21,13 @@ type LinkedOrder = {
   items: LinkedOrderItem[]
 }
 
+type StarterRow = {
+  itemName: string
+  quantity: number
+  batchCount: string
+  enabled: boolean
+}
+
 type ProductionRow = {
   productId: string
   productName: string
@@ -76,12 +83,17 @@ export default function ProductionFormPage() {
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
 
+  // Starter order mode state (no stock consume, from order)
+  const [starterRows, setStarterRows] = useState<StarterRow[]>([])
+
   // Multi-recipe mode state
   const [rows, setRows] = useState<ProductionRow[]>([])
   const rowsInitialized = useRef(false)
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const stockConsumeEnabled = canUseFeature('productions.stock_consume')
 
   const { data: recipesData, isLoading: recipesLoading } = useQuery({
     queryKey: ['recipes'],
@@ -100,6 +112,7 @@ export default function ProductionFormPage() {
   // Determine mode
   const productItems = linkedOrder?.items.filter((i) => i.itemType === 'PRODUCT' && i.productId) ?? []
   const isMultiMode = !!fromOrderId && productItems.length > 0
+  const isStarterOrderMode = !!fromOrderId && !stockConsumeEnabled
 
   // Initialize rows once order is loaded (recipes may be empty — shown as guidance)
   useEffect(() => {
@@ -135,6 +148,20 @@ export default function ProductionFormPage() {
     )
     rowsInitialized.current = true
   }, [fromOrderId, linkedOrder, recipes])
+
+  // Initialize starter rows from order items (STARTER order mode)
+  useEffect(() => {
+    if (!fromOrderId || !linkedOrder || stockConsumeEnabled) return
+    if (linkedOrder.items.length === 0) return
+    setStarterRows(
+      linkedOrder.items.map((item) => ({
+        itemName: item.itemName,
+        quantity: parseFloat(item.quantity),
+        batchCount: '1',
+        enabled: true,
+      })),
+    )
+  }, [fromOrderId, linkedOrder, stockConsumeEnabled])
 
   // Re-run recipe auto-select once recipes load (rows may have been initialized before recipes arrived)
   useEffect(() => {
@@ -281,6 +308,42 @@ export default function ProductionFormPage() {
     }
   }
 
+  async function handleStarterOrderSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    const enabled = starterRows.filter((r) => r.enabled)
+    if (enabled.length === 0) { setError('Select at least one item to log.'); return }
+    if (enabled.some((r) => !r.batchCount || parseFloat(r.batchCount) <= 0)) {
+      setError('Enter a valid quantity for every selected item.')
+      return
+    }
+    const freshToken = await refreshToken()
+    if (!freshToken) return
+    setSaving(true)
+    setError(null)
+    try {
+      await Promise.all(
+        enabled.map((row) =>
+          apiFetch('/api/v1/productions', {
+            method: 'POST',
+            body: JSON.stringify({
+              productName: row.itemName,
+              batchCount: parseFloat(row.batchCount),
+              orderId: fromOrderId,
+            }),
+            token: freshToken,
+          }),
+        ),
+      )
+      void queryClient.invalidateQueries({ queryKey: ['productions'] })
+      void queryClient.invalidateQueries({ queryKey: ['order', fromOrderId] })
+      navigate(`/orders/${fromOrderId}`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('productions_errorSave'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   // ── Linked order banner ──
   const orderBanner = linkedOrder ? (
     <div className="rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 space-y-1">
@@ -302,6 +365,81 @@ export default function ProductionFormPage() {
       )}
     </div>
   ) : null
+
+  // ── Starter order fields ──
+  const starterOrderFields = (
+    <>
+      {orderLoading ? (
+        <div className="h-20 bg-gray-100 rounded-xl animate-pulse" />
+      ) : (
+        orderBanner
+      )}
+
+      {!orderLoading && starterRows.length > 0 && (
+        <>
+          <div>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              What did you produce?
+            </p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Confirm quantities for each item from this order.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {starterRows.map((row, idx) => (
+              <div
+                key={idx}
+                className={`rounded-xl border p-4 space-y-3 transition-opacity ${
+                  row.enabled ? 'border-gray-200 bg-white' : 'border-gray-100 bg-gray-50 opacity-50'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={row.enabled}
+                    onChange={(e) =>
+                      setStarterRows((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, enabled: e.target.checked } : r)),
+                      )
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 cursor-pointer"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{row.itemName}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">Ordered: {row.quantity}</p>
+                  </div>
+                </div>
+
+                {row.enabled && (
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">
+                      Quantity produced
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0.01"
+                      step="any"
+                      value={row.batchCount}
+                      onChange={(e) =>
+                        setStarterRows((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, batchCount: e.target.value } : r)),
+                        )
+                      }
+                      className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+    </>
+  )
 
   // ── Multi-recipe fields ──
   const multiFields = (
@@ -460,7 +598,6 @@ export default function ProductionFormPage() {
 
   // ── Single-recipe fields (original) ──
   const selected = recipes.find((r) => r.id === recipeId)
-  const stockConsumeEnabled = canUseFeature('productions.stock_consume')
   const singleFields = (
     <>
       {orderBanner}
@@ -629,13 +766,17 @@ export default function ProductionFormPage() {
 
   const enabledCount = rows.filter((r) => r.enabled).length
   const noRecipesInMultiMode = isMultiMode && recipes.length === 0 && !recipesLoading
-  const submitLabel = isMultiMode
+  const submitLabel = isStarterOrderMode
     ? saving
-      ? 'Creating runs...'
-      : `Start ${enabledCount} production run${enabledCount !== 1 ? 's' : ''}`
-    : saving
-      ? t('common_saving')
-      : t('productions_add')
+      ? 'Logging...'
+      : 'Log production'
+    : isMultiMode
+      ? saving
+        ? 'Creating runs...'
+        : `Start ${enabledCount} production run${enabledCount !== 1 ? 's' : ''}`
+      : saving
+        ? t('common_saving')
+        : t('productions_add')
 
   return (
     <div className="min-h-screen bg-brand-50 pb-20 md:pb-8">
@@ -667,10 +808,10 @@ export default function ProductionFormPage() {
 
       <div className="md:max-w-4xl md:px-8 md:py-6">
         <form
-          onSubmit={isMultiMode ? handleMultiSubmit : handleSingleSubmit}
+          onSubmit={isStarterOrderMode ? handleStarterOrderSubmit : isMultiMode ? handleMultiSubmit : handleSingleSubmit}
           className="md:hidden p-4 space-y-4"
         >
-          {isMultiMode ? multiFields : singleFields}
+          {isStarterOrderMode ? starterOrderFields : isMultiMode ? multiFields : singleFields}
           {!noRecipesInMultiMode && (
             <button
               type="submit"
@@ -683,10 +824,10 @@ export default function ProductionFormPage() {
         </form>
 
         <form
-          onSubmit={isMultiMode ? handleMultiSubmit : handleSingleSubmit}
+          onSubmit={isStarterOrderMode ? handleStarterOrderSubmit : isMultiMode ? handleMultiSubmit : handleSingleSubmit}
           className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-card"
         >
-          <div className="p-6 space-y-5">{isMultiMode ? multiFields : singleFields}</div>
+          <div className="p-6 space-y-5">{isStarterOrderMode ? starterOrderFields : isMultiMode ? multiFields : singleFields}</div>
           {!noRecipesInMultiMode && (
             <div className="px-6 py-4 border-t border-gray-100 flex justify-end">
               <button

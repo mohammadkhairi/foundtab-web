@@ -40,7 +40,8 @@ export default function PurchaseDetailPage() {
   const { token, refreshToken } = useAuth()
   const t = useT()
   const { formatDate: _formatDate } = useFormatDate()
-  const { canUseFeature } = useFeatureFlags()
+  const { canUseFeature, isAccessible } = useFeatureFlags()
+  const canTrackMaterials = isAccessible('rawMaterials')
   function formatDate(dateStr: string | null): string {
     if (!dateStr) return '—'
     return _formatDate(dateStr)
@@ -185,8 +186,17 @@ export default function PurchaseDetailPage() {
 
           {purchase.status === 'SUBMITTED' && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3">
-              <p className="text-sm text-emerald-700 font-medium">✓ {t('purchases_stockUpdated')}</p>
-              <p className="text-xs text-emerald-600 mt-0.5">{t('purchases_stockUpdatedDesc')}</p>
+              {canTrackMaterials ? (
+                <>
+                  <p className="text-sm text-emerald-700 font-medium">✓ {t('purchases_stockUpdated')}</p>
+                  <p className="text-xs text-emerald-600 mt-0.5">{t('purchases_stockUpdatedDesc')}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-emerald-700 font-medium">✓ Purchase recorded</p>
+                  <p className="text-xs text-emerald-600 mt-0.5">Your purchase has been saved successfully.</p>
+                </>
+              )}
             </div>
           )}
 

@@ -22,6 +22,7 @@ import MenuListPage from './features/menu/pages/MenuListPage'
 import MenuFormPage from './features/menu/pages/MenuFormPage'
 import ProductionFormPage from './features/productions/pages/ProductionFormPage'
 import ProductionHistoryPage from './features/productions/pages/ProductionHistoryPage'
+import ProductionQueuePage from './features/productions/pages/ProductionQueuePage'
 import ProductionTemplateListPage from './features/productions/pages/ProductionTemplateListPage'
 import ProductionTemplateFormPage from './features/productions/pages/ProductionTemplateFormPage'
 import ProductionTemplateDetailPage from './features/productions/pages/ProductionTemplateDetailPage'
@@ -37,6 +38,10 @@ import EventDispatchListPage from './features/eventDispatches/pages/EventDispatc
 import EventDispatchFormPage from './features/eventDispatches/pages/EventDispatchFormPage'
 import EventDispatchDetailPage from './features/eventDispatches/pages/EventDispatchDetailPage'
 import InvoiceListPage from './features/billing/pages/InvoiceListPage'
+import MethodologySetupBanner from './components/MethodologySetupBanner'
+import SalesListPage from './features/sales/pages/SalesListPage'
+import SalesFormPage from './features/sales/pages/SalesFormPage'
+import SalesDetailPage from './features/sales/pages/SalesDetailPage'
 
 function PageSkeleton() {
   return (
@@ -61,9 +66,12 @@ function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="md:flex min-h-screen bg-brand-50">
       <DesktopSidebar />
-      <main className="flex-1 min-w-0 pb-20 md:pb-0">
-        {children}
-      </main>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <MethodologySetupBanner />
+        <main className="flex-1 pb-20 md:pb-0">
+          {children}
+        </main>
+      </div>
       <BottomNav />
     </div>
   )
@@ -121,9 +129,12 @@ export default function App() {
       <Route path="/recipes/:id/edit" element={<ProtectedShell><ModuleGate moduleKey="recipes"><RecipeFormPage /></ModuleGate></ProtectedShell>} />
 
       {/* Catalogue */}
-      <Route path="/catalogue" element={<ProtectedShell><ModuleGate moduleKey="orders"><MenuListPage /></ModuleGate></ProtectedShell>} />
-      <Route path="/catalogue/new" element={<ProtectedShell><ModuleGate moduleKey="orders"><MenuFormPage /></ModuleGate></ProtectedShell>} />
-      <Route path="/catalogue/:id/edit" element={<ProtectedShell><ModuleGate moduleKey="orders"><MenuFormPage /></ModuleGate></ProtectedShell>} />
+      <Route path="/catalogue" element={<ProtectedShell><ModuleGate moduleKey="products"><MenuListPage /></ModuleGate></ProtectedShell>} />
+      <Route path="/catalogue/new" element={<ProtectedShell><ModuleGate moduleKey="products"><MenuFormPage /></ModuleGate></ProtectedShell>} />
+      <Route path="/catalogue/:id/edit" element={<ProtectedShell><ModuleGate moduleKey="products"><MenuFormPage /></ModuleGate></ProtectedShell>} />
+
+      {/* Production queue (all plans) */}
+      <Route path="/production" element={<ProtectedShell><ModuleGate moduleKey="productions"><ProductionQueuePage /></ModuleGate></ProtectedShell>} />
 
       {/* Productions */}
       <Route path="/productions" element={<ProtectedShell><ModuleGate moduleKey="productions"><ProductionHistoryPage /></ModuleGate></ProtectedShell>} />
@@ -139,6 +150,12 @@ export default function App() {
       <Route path="/orders/whatsapp" element={<ProtectedShell><ModuleGate moduleKey="orders"><WhatsAppOrderPage /></ModuleGate></ProtectedShell>} />
       <Route path="/orders/:id" element={<ProtectedShell><ModuleGate moduleKey="orders"><OrderDetailPage /></ModuleGate></ProtectedShell>} />
 
+      {/* Sales Records */}
+      <Route path="/sales" element={<ProtectedShell><SalesListPage /></ProtectedShell>} />
+      <Route path="/sales/scan" element={<ProtectedShell><SalesFormPage /></ProtectedShell>} />
+      <Route path="/sales/new" element={<ProtectedShell><SalesFormPage /></ProtectedShell>} />
+      <Route path="/sales/:id" element={<ProtectedShell><SalesDetailPage /></ProtectedShell>} />
+
       {/* Stock movements */}
       <Route path="/stock-movements" element={<ProtectedShell><ModuleGate moduleKey="rawMaterials"><StockMovementHistoryPage /></ModuleGate></ProtectedShell>} />
 
@@ -146,9 +163,9 @@ export default function App() {
       <Route path="/wastage" element={<ProtectedShell><ModuleGate moduleKey="wastageReport"><WastagePage /></ModuleGate></ProtectedShell>} />
 
       {/* Consignments */}
-      <Route path="/consignments" element={<ProtectedShell><EventDispatchListPage /></ProtectedShell>} />
-      <Route path="/consignments/new" element={<ProtectedShell><EventDispatchFormPage /></ProtectedShell>} />
-      <Route path="/consignments/:id" element={<ProtectedShell><EventDispatchDetailPage /></ProtectedShell>} />
+      <Route path="/consignments" element={<ProtectedShell><ModuleGate moduleKey="products"><EventDispatchListPage /></ModuleGate></ProtectedShell>} />
+      <Route path="/consignments/new" element={<ProtectedShell><ModuleGate moduleKey="products"><EventDispatchFormPage /></ModuleGate></ProtectedShell>} />
+      <Route path="/consignments/:id" element={<ProtectedShell><ModuleGate moduleKey="products"><EventDispatchDetailPage /></ModuleGate></ProtectedShell>} />
 
       {/* Settings */}
       <Route path="/settings/notifications" element={<ProtectedShell><NotificationSettingsPage /></ProtectedShell>} />

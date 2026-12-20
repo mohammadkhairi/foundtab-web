@@ -39,6 +39,15 @@ type ReviewItem = OcrItem & {
 type FieldState = { supplierName: string; receiptDate: string; totalAmount: string }
 type Phase = 'upload' | 'summary' | 'review' | 'confirm' | 'saving'
 
+type DraftSnapshot = {
+  phase: Phase
+  fields: FieldState
+  reviewItems: ReviewItem[]
+  reviewIdx: number
+  rejectedSuggestions: number[]
+  trackingIdx: number | null
+}
+
 const FEE_KEYWORDS = ['gst', 'sst', 'service charge', 'discount', 'rounding', 'fee', 'tax', 'charge']
 
 function fuzzyScore(query: string, target: string): number {
@@ -67,7 +76,8 @@ export default function OcrReviewPage() {
   const { refreshToken } = useAuth()
   const t = useT()
   const { preferences, patchPreferences } = useUserPreferences()
-  const { canUseFeature } = useFeatureFlags()
+  const { canUseFeature, isAccessible } = useFeatureFlags()
+  const canTrackMaterials = isAccessible('rawMaterials')
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [phase, setPhase] = useState<Phase>('upload')
@@ -88,6 +98,7 @@ export default function OcrReviewPage() {
   const [addingManualItem, setAddingManualItem] = useState(false)
   const [manualItem, setManualItem] = useState<ManualItem>({ name: '', materialId: null, quantity: '', unit: '' })
   const draftSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [pendingDraft, setPendingDraft] = useState<DraftSnapshot | null>(null)
 
   const saveDraftToDb = useCallback((draft: object, tok: string) => {
     if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current)
@@ -108,12 +119,7 @@ export default function OcrReviewPage() {
       ])
       setMaterials(materialsRes.items ?? [])
       if (!draftData || draftData.phase === 'upload' || draftData.phase === 'saving') return
-      setPhase(draftData.phase)
-      setFields(draftData.fields)
-      setReviewItems(draftData.reviewItems)
-      setReviewIdx(draftData.reviewIdx ?? 0)
-      setRejectedSuggestions(new Set(draftData.rejectedSuggestions ?? []))
-      setTrackingIdx(draftData.trackingIdx ?? null)
+      setPendingDraft(draftData)
     })
   }, [])
 
@@ -132,6 +138,17 @@ export default function OcrReviewPage() {
       }, tok)
     })
   }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, saveDraftToDb])
+
+  // Recalculate total from selected items when in simple confirm mode (no material tracking)
+  useEffect(() => {
+    if (phase !== 'confirm' || canTrackMaterials) return
+    const total = reviewItems
+      .filter((i) => !i.skipped && !isFeeItem(i.itemName))
+      .reduce((sum, i) => sum + (i.totalPrice ?? 0), 0)
+    if (total > 0) {
+      setFields((prev) => ({ ...prev, totalAmount: total.toFixed(2) }))
+    }
+  }, [reviewItems, phase, canTrackMaterials])
 
   // Derived item categories
   const feeItems = reviewItems.filter((i) => isFeeItem(i.itemName))
@@ -152,12 +169,28 @@ export default function OcrReviewPage() {
     refreshToken().then((tok) => {
       if (tok) void apiFetch('/api/v1/purchases/ocr-draft', { method: 'DELETE', token: tok })
     })
+    setPendingDraft(null)
     setPhase('upload')
     setFields({ supplierName: '', receiptDate: '', totalAmount: '' })
     setReviewItems([])
     setReviewIdx(0)
     setRejectedSuggestions(new Set())
     setTrackingIdx(null)
+  }
+
+  function applyDraft(draft: DraftSnapshot) {
+    setPhase(draft.phase)
+    setFields(draft.fields)
+    setReviewItems(draft.reviewItems)
+    setReviewIdx(draft.reviewIdx ?? 0)
+    setRejectedSuggestions(new Set(draft.rejectedSuggestions ?? []))
+    setTrackingIdx(draft.trackingIdx ?? null)
+  }
+
+  function toggleSimpleItem(globalIdx: number) {
+    setReviewItems((prev) =>
+      prev.map((r, i) => (i === globalIdx ? { ...r, skipped: !r.skipped } : r)),
+    )
   }
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -167,6 +200,7 @@ export default function OcrReviewPage() {
     if (!freshToken) return
     setUploading(true)
     setError(null)
+    setPendingDraft(null)
     const formData = new FormData()
     formData.append('file', file)
     try {
@@ -216,7 +250,7 @@ export default function OcrReviewPage() {
           item.suggestedRawMaterialId === null &&
           !materials.some((m) => m.name.toLowerCase() === item.itemName.toLowerCase().trim()),
       )
-      setPhase(hasUnmatched ? 'summary' : 'confirm')
+      setPhase(canTrackMaterials && hasUnmatched ? 'summary' : 'confirm')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('purchases_uploadError'))
     } finally {
@@ -431,7 +465,9 @@ export default function OcrReviewPage() {
           variantQueue.push({ names: [] })
         }
       } else {
-        const matName = item.mappedMaterialName.trim().toUpperCase()
+        // For non-material-tracking plans, fall back to the OCR item name directly
+        const mappedName = item.mappedMaterialName.trim().toUpperCase()
+        const matName = mappedName || item.itemName.trim().toUpperCase()
         if (!matName) continue
         const receiptName = item.itemName.trim().toUpperCase()
         const purchasedAs = receiptName && receiptName !== matName ? receiptName.slice(0, 200) : undefined
@@ -448,12 +484,12 @@ export default function OcrReviewPage() {
       }
     }
 
-    // Validate receipt date — only send if it's a valid YYYY-MM-DD calendar date
+    // Validate receipt date — default to today if OCR couldn't extract one
     const rawDate = fields.receiptDate.trim()
     const isValidDate =
       /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(rawDate) &&
       (() => { const d = new Date(`${rawDate}T00:00:00`); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === rawDate })()
-    const receiptDate = isValidDate ? rawDate : undefined
+    const receiptDate = isValidDate ? rawDate : new Date().toISOString().slice(0, 10)
 
     // Guard totalAmount — reject NaN/negative
     const parsedTotal = fields.totalAmount !== '' ? parseFloat(fields.totalAmount) : NaN
@@ -470,12 +506,13 @@ export default function OcrReviewPage() {
         }),
         token: freshToken,
       })
-      // Only submit (which updates stock) when the feature is enabled
-      if (canUseFeature('purchases.stock_update')) {
-        const submitted = await apiFetch<{ items: Array<{ id: string; rawMaterialId: string | null }> }>(
-          `/api/v1/purchases/${draft.id}/submit`,
-          { method: 'POST', token: freshToken },
-        )
+      // Always submit to finalize the purchase (changes DRAFT → SUBMITTED)
+      const submitted = await apiFetch<{ items: Array<{ id: string; rawMaterialId: string | null }> }>(
+        `/api/v1/purchases/${draft.id}/submit`,
+        { method: 'POST', token: freshToken },
+      )
+      // Only create variants for plans that track raw materials
+      if (canTrackMaterials) {
         for (let i = 0; i < variantQueue.length; i++) {
           const { names } = variantQueue[i]!
           if (!names.length) continue
@@ -567,6 +604,37 @@ export default function OcrReviewPage() {
         {/* Upload phase */}
         {phase === 'upload' && (
           <div className="space-y-4 w-full max-w-lg">
+            {pendingDraft && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-amber-900">In-progress scan found</p>
+                    <p className="text-xs text-amber-600 mt-0.5">
+                      {pendingDraft.reviewItems.filter((i) => !isFeeItem(i.itemName)).length} items — tap to continue
+                    </p>
+                  </div>
+                  <div className="flex gap-2 flex-shrink-0">
+                    <button
+                      onClick={() => {
+                        refreshToken().then((tok) => {
+                          if (tok) void apiFetch('/api/v1/purchases/ocr-draft', { method: 'DELETE', token: tok })
+                        })
+                        setPendingDraft(null)
+                      }}
+                      className="text-xs text-amber-700 font-medium px-3 py-1.5 rounded-lg border border-amber-300 hover:bg-amber-100 transition-colors"
+                    >
+                      Discard
+                    </button>
+                    <button
+                      onClick={() => { applyDraft(pendingDraft); setPendingDraft(null) }}
+                      className="text-xs bg-amber-500 text-white font-medium px-3 py-1.5 rounded-lg hover:bg-amber-600 transition-colors"
+                    >
+                      Continue →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             <div
               role="button"
               tabIndex={0}
@@ -867,8 +935,94 @@ export default function OcrReviewPage() {
           </div>
         )}
 
-        {/* Confirm phase */}
-        {phase === 'confirm' && (
+        {/* Confirm phase — simple checklist (rawMaterials module not accessible) */}
+        {phase === 'confirm' && !canTrackMaterials && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-5 space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_supplier')}</label>
+                <input type="text" value={fields.supplierName} onChange={updateField('supplierName')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_date')}</label>
+                  <input type="date" value={fields.receiptDate} onChange={updateField('receiptDate')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  {!fields.receiptDate && (
+                    <p className="text-[11px] text-amber-600 mt-1">Date not found — will save as today</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
+                  <input
+                    type="number"
+                    readOnly
+                    value={fields.totalAmount}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-600 cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100">
+                <p className="text-sm font-semibold text-gray-900">
+                  {reviewItems.filter((i) => !isFeeItem(i.itemName)).length} items on this receipt
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">Uncheck any items you want to exclude</p>
+              </div>
+              <ul className="divide-y divide-gray-50">
+                {reviewItems.map((item, globalIdx) => {
+                  if (isFeeItem(item.itemName)) return null
+                  const included = !item.skipped
+                  return (
+                    <li key={globalIdx}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSimpleItem(globalIdx)}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors"
+                      >
+                        <div className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${included ? 'bg-brand-500 border-brand-500' : 'bg-white border-gray-300'}`}>
+                          {included && (
+                            <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm font-medium ${included ? 'text-gray-900' : 'text-gray-400 line-through'}`}>
+                            {item.itemName}
+                          </p>
+                          <p className={`text-xs mt-0.5 ${included ? 'text-gray-500' : 'text-gray-300'}`}>
+                            {item.quantity} {item.unit}
+                            {item.totalPrice !== null && item.totalPrice > 0 ? ` · RM ${item.totalPrice.toFixed(2)}` : ''}
+                          </p>
+                        </div>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+              {feeItems.length > 0 && (
+                <div className="px-4 py-2.5 bg-gray-50 border-t border-gray-100">
+                  <p className="text-xs text-gray-400">
+                    {feeItems.length} fee{feeItems.length !== 1 ? 's' : ''}/tax item{feeItems.length !== 1 ? 's' : ''} — excluded automatically
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <button
+              onClick={() => void handleConfirm()}
+              className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm"
+            >
+              Save purchase
+            </button>
+          </div>
+        )}
+
+        {/* Confirm phase — full material tracking */}
+        {phase === 'confirm' && canTrackMaterials && (
           <div className="space-y-4">
             <p className="text-sm font-medium text-gray-900">
               These {confirmedItems.length} items will be saved. Check the mappings below.

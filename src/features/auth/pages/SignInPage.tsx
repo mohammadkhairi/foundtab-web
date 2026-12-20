@@ -23,7 +23,12 @@ export default function SignInPage() {
       })
       const data = (await res.json()) as { token?: string; message?: string }
       if (!res.ok) {
-        setError(data.message ?? 'Invalid email or password')
+        const msg = data.message ?? ''
+        setError(
+          msg === 'UNAUTHORISED' || msg.toUpperCase() === 'UNAUTHORIZED'
+            ? 'Invalid email or password'
+            : msg || 'Invalid email or password'
+        )
         return
       }
       if (data.token) {

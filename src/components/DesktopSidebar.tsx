@@ -107,6 +107,7 @@ type NavItem = {
   label: string
   icon: React.ReactNode
   moduleKey?: string
+  requiresProductRecords?: boolean
 }
 
 type NavGroup = {
@@ -125,7 +126,7 @@ function DownloadIcon() {
 export default function DesktopSidebar() {
   const t = useT()
   const navigate = useNavigate()
-  const { isAccessible, isLocked } = useFeatureFlags()
+  const { isAccessible, isLocked, isNameOnly } = useFeatureFlags()
   const pwa = usePWAInstall()
 
   const NAV_GROUPS: NavGroup[] = [
@@ -148,17 +149,19 @@ export default function DesktopSidebar() {
     {
       label: t('nav_production'),
       items: [
-        { path: '/recipes', label: t('nav_recipes'), icon: <ClipboardIcon />, moduleKey: 'recipes' },
-        { path: '/production-templates', label: t('nav_productionTemplates'), icon: <ClipboardIcon />, moduleKey: 'productions' },
-        { path: '/productions', label: t('nav_productionLog'), icon: <ClipboardIcon />, moduleKey: 'productions' },
+        { path: '/production', label: 'Production', icon: <ClipboardIcon />, moduleKey: 'productions' },
+        { path: '/recipes', label: t('nav_recipes'), icon: <ClipboardIcon />, moduleKey: 'recipes', requiresProductRecords: true },
+        { path: '/production-templates', label: t('nav_productionTemplates'), icon: <ClipboardIcon />, moduleKey: 'productions', requiresProductRecords: true },
+        { path: '/productions', label: t('nav_productionLog'), icon: <ClipboardIcon />, moduleKey: 'productions', requiresProductRecords: true },
       ],
     },
     {
       label: t('nav_sales'),
       items: [
-        { path: '/catalogue', label: t('nav_catalogue'), icon: <PackageIcon />, moduleKey: 'orders' },
+        { path: '/catalogue', label: t('nav_catalogue'), icon: <PackageIcon />, moduleKey: 'products' },
         { path: '/orders', label: t('nav_orders'), icon: <ShoppingBagIcon />, moduleKey: 'orders' },
-        { path: '/consignments', label: t('nav_consignments'), icon: <ClipboardIcon /> },
+        { path: '/sales', label: t('nav_sales'), icon: <ReceiptIcon /> },
+        { path: '/consignments', label: t('nav_consignments'), icon: <ClipboardIcon />, moduleKey: 'products' },
       ],
     },
     {
@@ -172,6 +175,8 @@ export default function DesktopSidebar() {
   ]
 
   function renderItem(item: NavItem) {
+    if (item.requiresProductRecords && isNameOnly()) return null
+
     if (item.moduleKey) {
       // Flag disabled (kill-switch): hide completely
       if (!isAccessible(item.moduleKey) && !isLocked(item.moduleKey)) return null

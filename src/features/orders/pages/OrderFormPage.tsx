@@ -46,7 +46,9 @@ export default function OrderFormPage() {
   const queryClient = useQueryClient()
   const { token, refreshToken } = useAuth()
   const t = useT()
-  const { canUseFeature } = useFeatureFlags()
+  const { canUseFeature, isAccessible } = useFeatureFlags()
+  const canFulfillFromStock = isAccessible('products')
+  const canProduce = isAccessible('productions')
 
   const [form, setForm] = useState<FormData>({ customerName: '', customerPhone: '', customerAddress: '', notes: '' })
   const [covers, setCovers] = useState<string>('')
@@ -64,7 +66,7 @@ export default function OrderFormPage() {
   const { data: productsData } = useQuery({
     queryKey: ['products', 'all'],
     queryFn: () => apiFetch<{ items: Product[] }>('/api/v1/products?isActive=true&pageSize=500', { token }),
-    enabled: !!token,
+    enabled: !!token && canFulfillFromStock,
   })
 
   const { data: menuData } = useQuery({
@@ -157,7 +159,13 @@ export default function OrderFormPage() {
     return sum + qty * price
   }, 0)
 
-  const lowStockItems = fulfillmentType === 'STOCK'
+  // Effective fulfillment type — constrained to what modules are accessible
+  const effectiveFulfillmentType: FulfillmentType =
+    !canFulfillFromStock && canProduce ? 'PRODUCE' :
+    !canProduce && canFulfillFromStock ? 'STOCK' :
+    fulfillmentType
+
+  const lowStockItems = effectiveFulfillmentType === 'STOCK'
     ? items.filter(item => {
         if (item.itemType !== 'PRODUCT' || !item.productId) return false
         const product = products.find(p => p.id === item.productId)
@@ -188,7 +196,7 @@ export default function OrderFormPage() {
           customerAddress: form.customerAddress.trim() || undefined,
           notes: form.notes.trim() || undefined,
           channel: 'MANUAL',
-          fulfillmentType,
+          fulfillmentType: effectiveFulfillmentType,
           paymentMethod: paymentMethod ?? undefined,
           covers: covers ? parseInt(covers, 10) : undefined,
           items: items
@@ -223,7 +231,7 @@ export default function OrderFormPage() {
       void queryClient.invalidateQueries({ queryKey: ['orders'] })
       void queryClient.invalidateQueries({ queryKey: ['orders-counts'] })
 
-      if (fulfillmentType === 'PRODUCE' && mode === 'confirm') {
+      if (effectiveFulfillmentType === 'PRODUCE' && mode === 'confirm') {
         navigate(`/productions/new?fromOrderId=${created.id}`)
       } else {
         navigate(`/orders/${created.id}`)
@@ -239,7 +247,8 @@ export default function OrderFormPage() {
   tomorrow.setDate(tomorrow.getDate() + 1)
   const tomorrowStr = tomorrow.toISOString().split('T')[0]
 
-  const typeToggle = (
+  // Show the toggle only when both options are available
+  const typeToggle = canFulfillFromStock && canProduce ? (
     <div className="flex rounded-xl border border-gray-200 overflow-hidden">
       <button
         type="button"
@@ -256,7 +265,7 @@ export default function OrderFormPage() {
         🏭 Produce
       </button>
     </div>
-  )
+  ) : null
 
   const paymentMethodPicker = (
     <div>
@@ -300,7 +309,7 @@ export default function OrderFormPage() {
     </div>
   )
 
-  const canLinkProduct = canUseFeature('sales.product_linking')
+  const canLinkProduct = canFulfillFromStock && canUseFeature('sales.product_linking')
 
   const itemsSection = (
     <div className="space-y-3">
@@ -417,19 +426,21 @@ export default function OrderFormPage() {
         </header>
 
         <form id="order-form-mobile" onSubmit={handleSubmit} className="p-4 space-y-4">
-          {/* Type toggle */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Order Type</p>
-            {typeToggle}
-            {fulfillmentType === 'PRODUCE' && (
-              <div className="mt-3 rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 space-y-1">
-                <p className="text-sm font-semibold text-purple-700">Production required before delivery</p>
-                <p className="text-xs text-purple-600">
-                  After saving you'll go straight to plan the production runs for this order.
-                </p>
-              </div>
-            )}
-          </div>
+          {/* Type toggle — only shown when >1 fulfillment option is accessible */}
+          {(canFulfillFromStock || canProduce) && typeToggle && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Order Type</p>
+              {typeToggle}
+              {effectiveFulfillmentType === 'PRODUCE' && (
+                <div className="mt-3 rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 space-y-1">
+                  <p className="text-sm font-semibold text-purple-700">Production required before delivery</p>
+                  <p className="text-xs text-purple-600">
+                    After saving you'll go straight to plan the production runs for this order.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Customer */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
@@ -518,7 +529,7 @@ export default function OrderFormPage() {
             >
               {saving && savingMode === 'confirm'
                 ? 'Confirming...'
-                : fulfillmentType === 'PRODUCE'
+                : effectiveFulfillmentType === 'PRODUCE'
                   ? 'Confirm & Plan Production'
                   : 'Save & Confirm'}
             </button>
@@ -581,15 +592,19 @@ export default function OrderFormPage() {
             {/* Right: type + details + submit */}
             <div className="w-72 space-y-4">
               <div className="bg-white rounded-xl border border-gray-100 shadow-card p-6 space-y-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Order Type</p>
-                {typeToggle}
-                {fulfillmentType === 'PRODUCE' && (
-                  <div className="rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 space-y-1">
-                    <p className="text-sm font-semibold text-purple-700">Production required</p>
-                    <p className="text-xs text-purple-600">
-                      After saving you'll go straight to plan the production runs.
-                    </p>
-                  </div>
+                {typeToggle && (
+                  <>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Order Type</p>
+                    {typeToggle}
+                    {effectiveFulfillmentType === 'PRODUCE' && (
+                      <div className="rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 space-y-1">
+                        <p className="text-sm font-semibold text-purple-700">Production required</p>
+                        <p className="text-xs text-purple-600">
+                          After saving you'll go straight to plan the production runs.
+                        </p>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {paymentMethodPicker}
@@ -627,7 +642,7 @@ export default function OrderFormPage() {
                   >
                     {saving && savingMode === 'confirm'
                       ? 'Confirming...'
-                      : fulfillmentType === 'PRODUCE'
+                      : effectiveFulfillmentType === 'PRODUCE'
                         ? 'Confirm & Plan Production'
                         : 'Save & Confirm'}
                   </button>
