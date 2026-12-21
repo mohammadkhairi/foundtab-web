@@ -16,17 +16,35 @@ function fmt(val: string | null): string {
   return `RM ${parseFloat(val).toFixed(2)}`
 }
 
+function getMonthRange(offset: number) {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = now.getMonth() + offset
+  const start = new Date(year, month, 1)
+  const end = new Date(year, month + 1, 0)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const fmtDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return { from: fmtDate(start), to: fmtDate(end) }
+}
+
 export default function SalesListPage() {
   const navigate = useNavigate()
   const { token } = useAuth()
   const t = useT()
   const { formatDate: _formatDate } = useFormatDate()
   const [page, setPage] = useState(1)
+  const [monthOffset, setMonthOffset] = useState<number | null>(0)
+
+  const range = monthOffset !== null ? getMonthRange(monthOffset) : null
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['sales-records', page],
-    queryFn: () =>
-      apiFetch<ListResponse<SaleRecord>>(`/api/v1/sales-records?page=${page}`, { token }),
+    queryKey: ['sales-records', page, monthOffset],
+    queryFn: () => {
+      const url = range
+        ? `/api/v1/sales-records?page=${page}&from=${range.from}&to=${range.to}`
+        : `/api/v1/sales-records?page=${page}`
+      return apiFetch<ListResponse<SaleRecord>>(url, { token })
+    },
     enabled: !!token,
   })
 
@@ -72,6 +90,27 @@ export default function SalesListPage() {
           {t('sales_scan')}
         </button>
       </header>
+
+      {/* Filter chips */}
+      <div className="flex gap-2 px-4 pt-3 pb-1 overflow-x-auto scrollbar-hide md:px-6">
+        {([0, -1, null] as const).map((offset) => {
+          const label = offset === 0 ? 'This month' : offset === -1 ? 'Last month' : 'All'
+          const isActive = monthOffset === offset
+          return (
+            <button
+              key={String(offset)}
+              onClick={() => { setMonthOffset(offset); setPage(1) }}
+              className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
+                isActive
+                  ? 'bg-brand-500 text-white'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:border-brand-300'
+              }`}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
 
       {/* Mobile list */}
       <div className="p-4 md:hidden">

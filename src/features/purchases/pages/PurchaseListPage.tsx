@@ -25,6 +25,7 @@ export default function PurchaseListPage() {
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('purchases')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [statusFilter, setStatusFilter] = useState<string>('all')
   function handleSearchChange(value: string) {
     setSearch(value)
     setPage(1)
@@ -33,9 +34,10 @@ export default function PurchaseListPage() {
   const params = new URLSearchParams()
   params.set('page', String(page))
   if (search) params.set('search', search)
+  if (statusFilter !== 'all') params.set('status', statusFilter)
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['purchases', page, search],
+    queryKey: ['purchases', page, search, statusFilter],
     queryFn: () => apiFetch<ListResponse<Purchase>>(`/api/v1/purchases?${params}`, { token }),
     enabled: !!token,
   })
@@ -109,6 +111,23 @@ export default function PurchaseListPage() {
           {t('purchases_scan')}
         </button>
       </header>
+
+      {/* Filter chips */}
+      <div className="flex gap-2 px-4 pt-3 pb-1 overflow-x-auto scrollbar-hide md:px-6">
+        {(['all', 'SUBMITTED'] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => { setStatusFilter(s); setPage(1) }}
+            className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
+              statusFilter === s
+                ? 'bg-brand-500 text-white'
+                : 'bg-white border border-gray-200 text-gray-600 hover:border-brand-300'
+            }`}
+          >
+            {s === 'all' ? 'All' : 'Submitted'}
+          </button>
+        ))}
+      </div>
 
       {/* Mobile list */}
       <div className="p-4 md:hidden" data-tour="purchase-list">
