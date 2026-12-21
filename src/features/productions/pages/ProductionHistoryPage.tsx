@@ -20,6 +20,8 @@ type ProductionRecord = {
   status: string
   notes: string | null
   createdAt: string
+  productName: string | null
+  orderId: string | null
 }
 
 const STATUS_BG: Record<string, string> = {
@@ -37,6 +39,7 @@ export default function ProductionHistoryPage() {
   const queryClient = useQueryClient()
   const [completing, setCompleting] = useState<string | null>(null)
   const [page, setPage] = useState(1)
+  const [statusFilter, setStatusFilter] = useState<string>('all')
 
   async function handleComplete(productionId: string) {
     const freshToken = await refreshToken()
@@ -59,8 +62,11 @@ export default function ProductionHistoryPage() {
   }
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['productions', page],
-    queryFn: () => apiFetch<ListResponse<ProductionRecord>>(`/api/v1/productions?page=${page}`, { token }),
+    queryKey: ['productions', page, statusFilter],
+    queryFn: () => apiFetch<ListResponse<ProductionRecord>>(
+      `/api/v1/productions?page=${page}${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}`,
+      { token }
+    ),
     enabled: !!token,
   })
 
@@ -116,6 +122,23 @@ export default function ProductionHistoryPage() {
         Log each time you make a batch. Mark it done when finished — your stock levels update automatically.
       </p>
 
+      {/* Filter chips */}
+      <div className="flex gap-2 px-4 pt-3 pb-1 overflow-x-auto scrollbar-hide md:px-6">
+        {(['all', 'PLANNED', 'COMPLETED', 'CANCELLED'] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => { setStatusFilter(s); setPage(1) }}
+            className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
+              statusFilter === s
+                ? 'bg-brand-500 text-white'
+                : 'bg-white border border-gray-200 text-gray-600 hover:border-brand-300'
+            }`}
+          >
+            {s === 'all' ? 'All' : s === 'PLANNED' ? 'Planned' : s === 'COMPLETED' ? 'Completed' : 'Cancelled'}
+          </button>
+        ))}
+      </div>
+
       {/* Mobile list */}
       <div className="p-4 md:hidden">
         {isLoading && <LoadingSpinner />}
@@ -135,7 +158,8 @@ export default function ProductionHistoryPage() {
                 <li key={record.id} className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900 mt-0.5">{formatDateTime(record.createdAt)}</p>
+                      <p className="text-sm font-semibold text-gray-900">{record.productName ?? '—'}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{formatDateTime(record.createdAt)}</p>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium mt-1 inline-block ${STATUS_BG[record.status] ?? 'bg-gray-100 text-gray-600'}`}>
                         {STATUS_LABELS[record.status] ?? record.status}
                       </span>
@@ -184,6 +208,7 @@ export default function ProductionHistoryPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">Product</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('productions_date')}</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('stockMovements_type')}</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('productions_batches')}</th>
@@ -194,6 +219,7 @@ export default function ProductionHistoryPage() {
                 <tbody className="divide-y divide-gray-50">
                   {items.map((record) => (
                     <tr key={record.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 font-medium text-gray-900">{record.productName ?? '—'}</td>
                       <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDateTime(record.createdAt)}</td>
                       <td className="px-4 py-3">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_BG[record.status] ?? 'bg-gray-100 text-gray-600'}`}>
