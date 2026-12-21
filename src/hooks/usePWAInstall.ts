@@ -11,6 +11,21 @@ export type PWAInstallState =
   | { type: 'installed' }
   | { type: 'unsupported' }
 
+// Capture the event at module load time — it can fire before React mounts.
+let _captured: BeforeInstallPromptEvent | null = null
+let _installed = false
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    _captured = e as BeforeInstallPromptEvent
+  })
+  window.addEventListener('appinstalled', () => {
+    _installed = true
+    _captured = null
+  })
+}
+
 function isIos() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent)
 }
@@ -23,8 +38,8 @@ function isInStandaloneMode() {
 }
 
 export function usePWAInstall(): PWAInstallState {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(isInStandaloneMode)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() => _captured)
+  const [installed, setInstalled] = useState(() => _installed || isInStandaloneMode())
 
   useEffect(() => {
     if (isInStandaloneMode()) {
@@ -32,12 +47,17 @@ export function usePWAInstall(): PWAInstallState {
       return
     }
 
+    // Sync in case the module-level listener fired before this component mounted
+    if (_captured && _captured !== deferredPrompt) setDeferredPrompt(_captured)
+
     function handleBeforeInstall(e: Event) {
-      e.preventDefault()
-      setDeferredPrompt(e as BeforeInstallPromptEvent)
+      _captured = e as BeforeInstallPromptEvent
+      setDeferredPrompt(_captured)
     }
 
     function handleAppInstalled() {
+      _installed = true
+      _captured = null
       setInstalled(true)
       setDeferredPrompt(null)
     }
@@ -48,7 +68,7 @@ export function usePWAInstall(): PWAInstallState {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
       window.removeEventListener('appinstalled', handleAppInstalled)
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (installed) return { type: 'installed' }
 
@@ -59,8 +79,10 @@ export function usePWAInstall(): PWAInstallState {
         await deferredPrompt.prompt()
         const { outcome } = await deferredPrompt.userChoice
         if (outcome === 'accepted') {
+          _installed = true
           setInstalled(true)
         }
+        _captured = null
         setDeferredPrompt(null)
       },
     }
