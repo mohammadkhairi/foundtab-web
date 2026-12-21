@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" fill="#0f172a"/>
-  <!-- Top face -->
-  <polygon points="256,90 400,176 256,262 112,176" fill="#f5c518"/>
-  <!-- Left face -->
-  <polygon points="112,176 256,262 256,422 112,336" fill="#b8920e"/>
-  <!-- Right face -->
-  <polygon points="400,176 256,262 256,422 400,336" fill="#d4a914"/>
-  <!-- Edge highlights -->
-  <line x1="256" y1="90" x2="256" y2="262" stroke="#fde68a" stroke-width="1.5" opacity="0.4"/>
-  <line x1="256" y1="262" x2="256" y2="422" stroke="#92700b" stroke-width="1.5" opacity="0.4"/>
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <polygon points="256,75 405,165 256,255 107,165" fill="#f5c518"/>
+  <polygon points="107,165 256,255 256,437 107,347" fill="#b8920e"/>
+  <polygon points="405,165 256,255 256,437 405,347" fill="#d4a914"/>
 </svg>

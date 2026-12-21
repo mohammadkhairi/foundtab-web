@@ -29,6 +29,20 @@ export default function NotificationSettingsPage() {
       </header>
 
       <div className="p-4 space-y-4">
+        {/* Account section */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Account</p>
+          <button
+            onClick={() => navigate('/settings/account')}
+            className="w-full flex items-center justify-between py-2 text-sm text-gray-800 font-medium"
+          >
+            Change Password
+            <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
         {/* Language section */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
           <div>

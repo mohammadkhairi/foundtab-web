@@ -69,7 +69,8 @@ type DashboardResponse = {
   checklistStatus: ChecklistStatus
 }
 
-type Tab = 'overview' | 'targets' | 'stock' | 'goods'
+const Tab = { OVERVIEW: 'overview', TARGETS: 'targets', STOCK: 'stock', GOODS: 'goods' } as const
+type Tab = (typeof Tab)[keyof typeof Tab]
 
 const EMPTY_DATA: DashboardResponse = {
   daily: { sales: 0, purchases: 0, grossProfit: 0 },
@@ -88,7 +89,7 @@ export default function DashboardPage() {
   const { token } = useAuth()
   const t = useT()
   const qc = useQueryClient()
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>(Tab.OVERVIEW)
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('dashboard')
   const { canUseFeature } = useFeatureFlags()
 
@@ -113,64 +114,49 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-brand-50 pb-20 md:pb-0">
       <Joyride steps={steps} run={shouldRun} continuous onEvent={handleTourCallback} />
 
-      {/* Mobile header */}
-      <header className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-10 md:hidden">
-        <div className="flex items-center justify-between mb-2">
-          <h1 className="text-base font-semibold text-gray-900">{t('dashboard_title')}</h1>
+      {/* Shared header — single row: title · tabs · badge */}
+      <header className="bg-white border-b border-gray-200 px-4 py-2.5 sticky top-0 z-10 md:px-6">
+        <div className="flex items-center gap-3">
+          <h1 className="text-sm font-semibold text-gray-900 shrink-0 md:text-base">{t('dashboard_title')}</h1>
+          <div className="flex gap-1 overflow-x-auto scrollbar-hide flex-1 min-w-0">
+            {([Tab.OVERVIEW, Tab.TARGETS, ...(canUseFeature('dashboard.stock_values') ? [Tab.STOCK, Tab.GOODS] : [])] as Tab[]).map((tabKey) => (
+              <button
+                key={tabKey}
+                onClick={() => setTab(tabKey)}
+                className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  tab === tabKey ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {tabKey === Tab.OVERVIEW
+                  ? t('dashboard_overview')
+                  : tabKey === Tab.TARGETS
+                  ? t('dashboard_tabTargets')
+                  : tabKey === Tab.STOCK
+                  ? t('dashboard_stock')
+                  : t('dashboard_finishedGoods')}
+              </button>
+            ))}
+          </div>
           {lowStockCount > 0 && (
             <button
-              onClick={() => setTab('stock')}
-              className="flex items-center gap-1 text-xs bg-red-100 text-red-600 px-2 py-1 rounded-full font-medium"
+              onClick={() => setTab(Tab.STOCK)}
+              className="shrink-0 flex items-center gap-1 text-xs bg-red-100 text-red-600 px-2 py-1 rounded-full font-medium"
             >
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z" />
               </svg>
-              {t('dashboard_lowStockBadge').replace('{n}', String(lowStockCount))}
+              <span className="hidden md:inline">{t('dashboard_lowStockBadge').replace('{n}', String(lowStockCount))}</span>
+              <span className="md:hidden">{lowStockCount}</span>
             </button>
           )}
         </div>
-        <div className="flex gap-1 overflow-x-auto pb-0.5">
-          {(['overview', 'targets', ...(canUseFeature('dashboard.stock_values') ? ['stock', 'goods'] : [])] as Tab[]).map((tabKey) => (
-            <button
-              key={tabKey}
-              onClick={() => setTab(tabKey)}
-              className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors whitespace-nowrap ${
-                tab === tabKey ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
-              }`}
-            >
-              {tabKey === 'overview'
-                ? t('dashboard_overview')
-                : tabKey === 'targets'
-                ? t('dashboard_tabTargets')
-                : tabKey === 'stock'
-                ? t('dashboard_stock')
-                : t('dashboard_finishedGoods')}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {/* Desktop header */}
-      <header className="hidden md:flex items-center gap-3 bg-white border-b border-gray-200 px-6 h-14 sticky top-0 z-10">
-        <h1 className="text-base font-semibold text-gray-900 flex-1">{t('dashboard_title')}</h1>
-        {lowStockCount > 0 && (
-          <button
-            onClick={() => navigate('/stock-movements')}
-            className="flex items-center gap-1.5 text-xs bg-red-50 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-medium"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z" />
-            </svg>
-            {t('dashboard_lowStockBadge').replace('{n}', String(lowStockCount))}
-          </button>
-        )}
       </header>
 
       {/* Mobile content */}
       <div className="md:hidden p-4 space-y-4" data-tour="dashboard-summary">
         {d.showChecklist && <SetupChecklist status={d.checklistStatus} />}
-        {tab === 'overview' && <MobileOverview d={d} navigate={navigate} t={t} canUseFeature={canUseFeature} />}
-        {tab === 'targets' && (
+        {tab === Tab.OVERVIEW && <MobileOverview d={d} navigate={navigate} t={t} canUseFeature={canUseFeature} />}
+        {tab === Tab.TARGETS && (
           <TargetsSection
             targets={d.targets}
             daily={d.daily}
@@ -180,8 +166,8 @@ export default function DashboardPage() {
             t={t}
           />
         )}
-        {tab === 'stock' && <StockList items={d.stock} onNavigate={() => navigate('/stock-movements')} t={t} />}
-        {tab === 'goods' && <FinishedGoodsList items={d.finishedGoods} onNavigate={() => navigate('/productions/new')} t={t} />}
+        {tab === Tab.STOCK && <StockList items={d.stock} onNavigate={() => navigate('/stock-movements')} t={t} />}
+        {tab === Tab.GOODS && <FinishedGoodsList items={d.finishedGoods} onNavigate={() => navigate('/productions/new')} t={t} />}
       </div>
 
       {/* Desktop content */}
@@ -192,130 +178,136 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Pending orders banner */}
-        {d.monthly.pendingOrders > 0 && (
-          <button
-            onClick={() => navigate('/orders')}
-            className="w-full bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-left flex items-center justify-between"
-          >
-            <p className="text-sm font-medium text-amber-800">
-              {t('dashboard_pendingAction').replace('{n}', String(d.monthly.pendingOrders))}
-            </p>
-            <svg className="w-4 h-4 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
+        {tab === Tab.STOCK && <StockList items={d.stock} onNavigate={() => navigate('/stock-movements')} t={t} />}
+        {tab === Tab.GOODS && <FinishedGoodsList items={d.finishedGoods} onNavigate={() => navigate('/productions/new')} t={t} />}
+        {tab === Tab.TARGETS && (
+          <TargetsSection
+            targets={d.targets}
+            daily={d.daily}
+            monthly={d.monthly}
+            token={token}
+            onSaved={() => void qc.invalidateQueries({ queryKey: ['dashboard'] })}
+            t={t}
+          />
         )}
 
-        {/* Row 1: Daily + Monthly metrics */}
-        <div className="grid grid-cols-3 gap-4">
-          <MetricPair
-            label={t('dashboard_dailySales')}
-            dailyValue={d.daily.sales}
-            monthlyLabel={t('dashboard_monthlySales')}
-            monthlyValue={d.monthly.sales}
-            color="sky"
-          />
-          <MetricPair
-            label={t('dashboard_dailyPurchases')}
-            dailyValue={d.daily.purchases}
-            monthlyLabel={t('dashboard_monthlyPurchases')}
-            monthlyValue={d.monthly.purchases}
-            color="violet"
-          />
-          <MetricPair
-            label={t('dashboard_dailyGrossProfit')}
-            dailyValue={d.daily.grossProfit}
-            monthlyLabel={t('dashboard_monthlyGrossProfit')}
-            monthlyValue={d.monthly.grossProfit}
-            color="emerald"
-            signed
-          />
-        </div>
-
-        {/* Row 2: Value cards */}
-        <div className={`grid gap-4 ${canUseFeature('dashboard.stock_values') ? 'grid-cols-4' : 'grid-cols-2'}`}>
-          {canUseFeature('dashboard.stock_values') && (
-            <>
-              <ValueCard label={t('dashboard_readyStockValue')} value={d.values.readyStockValue} color="emerald" />
-              <ValueCard label={t('dashboard_rawMaterialValue')} value={d.values.rawMaterialValue} color="sky" />
-            </>
-          )}
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <p className="text-xs text-gray-500 font-medium">{t('dashboard_orders')}</p>
-            <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.totalOrders}</p>
+        {tab === Tab.OVERVIEW && (
+          <>
             {d.monthly.pendingOrders > 0 && (
-              <p className="text-xs text-amber-600 mt-0.5">{d.monthly.pendingOrders} {t('dashboard_pending')}</p>
-            )}
-          </div>
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <p className="text-xs text-gray-500 font-medium">{t('dashboard_margin')}</p>
-            <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.grossMargin.toFixed(1)}%</p>
-          </div>
-        </div>
-
-        {/* Row 2b: Average Check */}
-        {canUseFeature('dashboard.avg_check') && (
-          <div className="grid grid-cols-3 gap-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgCheck')}</p>
-              <p className="text-2xl font-bold mt-1.5 text-brand-700">
-                {d.avgCheck.perOrder !== null ? `RM ${d.avgCheck.perOrder.toFixed(2)}` : '—'}
-              </p>
-              <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgCheckDesc')}</p>
-              {d.targets.avgCheck !== null && d.avgCheck.perOrder !== null && (
-                <p className={`text-xs font-medium mt-1 ${d.avgCheck.perOrder >= d.targets.avgCheck ? 'text-emerald-600' : 'text-amber-600'}`}>
-                  {t('dashboard_target')}: RM {d.targets.avgCheck.toFixed(2)}
+              <button
+                onClick={() => navigate('/orders')}
+                className="w-full bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-left flex items-center justify-between"
+              >
+                <p className="text-sm font-medium text-amber-800">
+                  {t('dashboard_pendingAction').replace('{n}', String(d.monthly.pendingOrders))}
                 </p>
+                <svg className="w-4 h-4 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            )}
+
+            {/* Row 1: Daily + Monthly metrics */}
+            <div className="grid grid-cols-3 gap-4">
+              <MetricPair
+                label={t('dashboard_dailySales')}
+                dailyValue={d.daily.sales}
+                monthlyLabel={t('dashboard_monthlySales')}
+                monthlyValue={d.monthly.sales}
+                color="sky"
+              />
+              <MetricPair
+                label={t('dashboard_dailyPurchases')}
+                dailyValue={d.daily.purchases}
+                monthlyLabel={t('dashboard_monthlyPurchases')}
+                monthlyValue={d.monthly.purchases}
+                color="violet"
+              />
+              <MetricPair
+                label={t('dashboard_dailyGrossProfit')}
+                dailyValue={d.daily.grossProfit}
+                monthlyLabel={t('dashboard_monthlyGrossProfit')}
+                monthlyValue={d.monthly.grossProfit}
+                color="emerald"
+                signed
+              />
+            </div>
+
+            {/* Row 2: Value cards */}
+            <div className={`grid gap-4 ${canUseFeature('dashboard.stock_values') ? 'grid-cols-4' : 'grid-cols-2'}`}>
+              {canUseFeature('dashboard.stock_values') && (
+                <>
+                  <ValueCard label={t('dashboard_readyStockValue')} value={d.values.readyStockValue} color="emerald" />
+                  <ValueCard label={t('dashboard_rawMaterialValue')} value={d.values.rawMaterialValue} color="sky" />
+                </>
               )}
-            </div>
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgPerCover')}</p>
-              <p className="text-2xl font-bold mt-1.5 text-brand-700">
-                {d.avgCheck.perCover !== null ? `RM ${d.avgCheck.perCover.toFixed(2)}` : '—'}
-              </p>
-              <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgPerCoverDesc')}</p>
-            </div>
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <p className="text-xs text-gray-500 font-medium">{t('dashboard_coversThisMonth')}</p>
-              <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.avgCheck.monthlyCoversTotal || '—'}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{d.avgCheck.monthlyOrderCount} {t('dashboard_orders')}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Row 3: Targets */}
-        <TargetsSection
-          targets={d.targets}
-          daily={d.daily}
-          monthly={d.monthly}
-          token={token}
-          onSaved={() => void qc.invalidateQueries({ queryKey: ['dashboard'] })}
-          t={t}
-        />
-
-        {/* Row 4: Stock + Finished goods tables */}
-        {canUseFeature('dashboard.stock_values') && (
-          <div className="grid grid-cols-2 gap-6">
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_stock')}</h2>
-                <button onClick={() => navigate('/stock-movements')} className="text-xs text-brand-600 font-medium hover:underline">
-                  {t('dashboard_viewStockHistory')}
-                </button>
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <p className="text-xs text-gray-500 font-medium">{t('dashboard_orders')}</p>
+                <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.totalOrders}</p>
+                {d.monthly.pendingOrders > 0 && (
+                  <p className="text-xs text-amber-600 mt-0.5">{d.monthly.pendingOrders} {t('dashboard_pending')}</p>
+                )}
               </div>
-              <DesktopStockTable items={d.stock} t={t} />
-            </section>
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_finishedGoods')}</h2>
-                <button onClick={() => navigate('/productions/new')} className="text-xs text-brand-600 font-medium hover:underline">
-                  {t('dashboard_logNewProduction')}
-                </button>
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <p className="text-xs text-gray-500 font-medium">{t('dashboard_margin')}</p>
+                <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.grossMargin.toFixed(1)}%</p>
               </div>
-              <DesktopFinishedGoodsTable items={d.finishedGoods} t={t} />
-            </section>
-          </div>
+            </div>
+
+            {/* Row 2b: Average Check */}
+            {canUseFeature('dashboard.avg_check') && (
+              <div className="grid grid-cols-3 gap-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgCheck')}</p>
+                  <p className="text-2xl font-bold mt-1.5 text-brand-700">
+                    {d.avgCheck.perOrder !== null ? `RM ${d.avgCheck.perOrder.toFixed(2)}` : '—'}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgCheckDesc')}</p>
+                  {d.targets.avgCheck !== null && d.avgCheck.perOrder !== null && (
+                    <p className={`text-xs font-medium mt-1 ${d.avgCheck.perOrder >= d.targets.avgCheck ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      {t('dashboard_target')}: RM {d.targets.avgCheck.toFixed(2)}
+                    </p>
+                  )}
+                </div>
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgPerCover')}</p>
+                  <p className="text-2xl font-bold mt-1.5 text-brand-700">
+                    {d.avgCheck.perCover !== null ? `RM ${d.avgCheck.perCover.toFixed(2)}` : '—'}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgPerCoverDesc')}</p>
+                </div>
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_coversThisMonth')}</p>
+                  <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.avgCheck.monthlyCoversTotal || '—'}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{d.avgCheck.monthlyOrderCount} {t('dashboard_orders')}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Row 3: Stock + Finished goods tables */}
+            {canUseFeature('dashboard.stock_values') && (
+              <div className="grid grid-cols-2 gap-6">
+                <section>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_stock')}</h2>
+                    <button onClick={() => navigate('/stock-movements')} className="text-xs text-brand-600 font-medium hover:underline">
+                      {t('dashboard_viewStockHistory')}
+                    </button>
+                  </div>
+                  <DesktopStockTable items={d.stock} t={t} />
+                </section>
+                <section>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-sm font-semibold text-gray-700">{t('dashboard_finishedGoods')}</h2>
+                    <button onClick={() => navigate('/productions/new')} className="text-xs text-brand-600 font-medium hover:underline">
+                      {t('dashboard_logNewProduction')}
+                    </button>
+                  </div>
+                  <DesktopFinishedGoodsTable items={d.finishedGoods} t={t} />
+                </section>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

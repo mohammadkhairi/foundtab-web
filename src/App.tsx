@@ -32,6 +32,7 @@ import OrderDetailPage from './features/orders/pages/OrderDetailPage'
 import WhatsAppOrderPage from './features/orders/pages/WhatsAppOrderPage'
 import StockMovementHistoryPage from './features/stockMovements/pages/StockMovementHistoryPage'
 import NotificationSettingsPage from './features/settings/pages/NotificationSettingsPage'
+import AccountSettingsPage from './features/settings/pages/AccountSettingsPage'
 import DataExportPage from './features/export/pages/DataExportPage'
 import WastagePage from './features/wastage/pages/WastagePage'
 import EventDispatchListPage from './features/eventDispatches/pages/EventDispatchListPage'
@@ -169,6 +170,7 @@ export default function App() {
 
       {/* Settings */}
       <Route path="/settings/notifications" element={<ProtectedShell><NotificationSettingsPage /></ProtectedShell>} />
+      <Route path="/settings/account" element={<ProtectedShell><AccountSettingsPage /></ProtectedShell>} />
 
       {/* Export */}
       <Route path="/export" element={<ProtectedShell><DataExportPage /></ProtectedShell>} />
