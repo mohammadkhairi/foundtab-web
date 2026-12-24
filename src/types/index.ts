@@ -67,6 +67,8 @@ export type Purchase = {
   supplierName: string | null
   receiptDate: string | null
   totalAmount: string | null
+  status: string
+  itemCount?: number
   createdAt: string
 }
 
@@ -75,9 +77,11 @@ export type Order = {
   customerName: string | null
   customerPhone: string | null
   status: string
+  channel?: string
   fulfillmentType?: 'STOCK' | 'PRODUCE'
   totalAmount: string | null
   fulfillmentDate: string | null
+  itemCount?: number
   createdAt: string
   updatedAt?: string
 }

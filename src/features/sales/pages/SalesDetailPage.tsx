@@ -8,6 +8,7 @@ import { useFormatDate } from '../../../hooks/useFormatDate'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import type { SaleRecord } from '../../../types'
+import ConfirmDialog from '../../../components/ConfirmDialog'
 
 type Fields = {
   saleDate: string
@@ -218,34 +219,23 @@ export default function SalesDetailPage() {
             )}
 
             {/* Delete button */}
-            {!confirmDelete && (
-              <button
-                onClick={() => setConfirmDelete(true)}
-                className="w-full border border-red-200 text-red-500 py-2.5 rounded-xl text-sm font-medium hover:bg-red-50 transition-colors"
-              >
-                {t('sales_deleteButton')}
-              </button>
-            )}
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="w-full border border-red-200 text-red-500 py-2.5 rounded-xl text-sm font-medium hover:bg-red-50 transition-colors"
+            >
+              {t('sales_deleteButton')}
+            </button>
 
             {confirmDelete && (
-              <div className="bg-white rounded-2xl border border-red-100 shadow-card p-4 space-y-3">
-                <p className="text-sm font-semibold text-gray-900">{t('sales_deleteConfirm')}</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => void handleDelete()}
-                    disabled={deleting}
-                    className="flex-1 bg-red-500 text-white py-2 rounded-xl text-sm font-medium disabled:opacity-60"
-                  >
-                    {deleting ? '...' : t('sales_deleteButton')}
-                  </button>
-                  <button
-                    onClick={() => setConfirmDelete(false)}
-                    className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors"
-                  >
-                    {t('common_cancel')}
-                  </button>
-                </div>
-              </div>
+              <ConfirmDialog
+                title={t('sales_deleteConfirm')}
+                description="This record will be permanently deleted and cannot be recovered."
+                confirmLabel={t('sales_deleteButton')}
+                variant="danger"
+                onConfirm={() => void handleDelete()}
+                onCancel={() => setConfirmDelete(false)}
+                confirming={deleting}
+              />
             )}
           </>
         )}

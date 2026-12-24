@@ -8,6 +8,7 @@ import ErrorState from '../../../components/ErrorState'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import ConfirmDialog from '../../../components/ConfirmDialog'
 
 type OrderItem = {
   itemName: string
@@ -56,6 +57,12 @@ type StockCheck = {
   items: StockCheckItem[]
 }
 
+type OrgProfile = {
+  name: string | null
+  address: string | null
+  contactNumber: string | null
+}
+
 const STATUS_FLOW: Record<string, string> = {
   PENDING: 'CONFIRMED',
   CONFIRMED: 'PROCESSING',
@@ -84,6 +91,7 @@ export default function OrderDetailPage() {
   const [isPending, setIsPending] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
+  const [copyDone, setCopyDone] = useState(false)
 
   const STATUS_LABELS: Record<string, string> = {
     PENDING: t('orders_pending'),
@@ -119,6 +127,12 @@ export default function OrderDetailPage() {
     queryFn: () => apiFetch<StockCheck>(`/api/v1/orders/${id}/stock-check`, { token }),
     enabled: !!token && !!id && order?.fulfillmentType === 'PRODUCE' && activeStatuses.includes(order?.status ?? ''),
     refetchInterval: 30_000,
+  })
+
+  const { data: orgProfile } = useQuery({
+    queryKey: ['org-profile'],
+    queryFn: () => apiFetch<OrgProfile>('/api/v1/orgs/profile', { token }),
+    enabled: !!token,
   })
 
   async function updateStatus(status: string) {
@@ -160,6 +174,61 @@ export default function OrderDetailPage() {
     }
   }
 
+  function downloadCSV() {
+    if (!order) return
+    const rows: string[][] = [
+      ['Order ID', order.id],
+      ['Customer', order.customerName ?? ''],
+      ['Phone', order.customerPhone ?? ''],
+      ['Address', order.customerAddress ?? ''],
+      ['Date', order.fulfillmentDate ?? order.createdAt.slice(0, 10)],
+      ['Status', order.status],
+      [],
+      ['Item', 'Qty', 'Unit Price (RM)', 'Total (RM)'],
+      ...order.items.map((item) => [
+        item.itemName,
+        parseFloat(item.quantity).toString(),
+        parseFloat(item.pricePerUnit).toFixed(2),
+        parseFloat(item.totalPrice).toFixed(2),
+      ]),
+      [],
+      ['Total Amount', '', '', order.totalAmount ? parseFloat(order.totalAmount).toFixed(2) : ''],
+      ['Amount Paid', '', '', order.amountPaid ? parseFloat(order.amountPaid).toFixed(2) : ''],
+    ]
+    const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `order-${order.id.slice(0, 8)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function copyLalamove() {
+    if (!order) return
+    const lines: string[] = []
+    if (order.customerName) lines.push(order.customerName)
+    if (order.customerPhone) lines.push(order.customerPhone)
+    if (order.customerAddress) lines.push(order.customerAddress)
+    lines.push('')
+    order.items.forEach((item) => {
+      lines.push(`${item.itemName} x${parseFloat(item.quantity)}`)
+    })
+    if (order.notes) {
+      lines.push('')
+      lines.push(`Note: ${order.notes}`)
+    }
+    void navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopyDone(true)
+      setTimeout(() => setCopyDone(false), 2000)
+    })
+  }
+
+  function handlePrint() {
+    window.print()
+  }
+
   if (isLoading) return <LoadingSpinner />
   if (isError || !order) return <ErrorState onRetry={() => void refetch()} />
 
@@ -170,30 +239,20 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
+  const totalNum = order.totalAmount ? parseFloat(order.totalAmount) : null
+  const paidNum = order.amountPaid ? parseFloat(order.amountPaid) : null
+  const balance = totalNum !== null ? totalNum - (paidNum ?? 0) : null
+
   const cancelModal = showCancelModal ? (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-        <h2 className="text-base font-semibold text-gray-900">{t('orders_cancelConfirm')}</h2>
-        <p className="text-sm text-gray-500">
-          The order will be marked cancelled. If it was already delivered, your stock will be restored automatically.
-        </p>
-        <div className="flex gap-3">
-          <button
-            onClick={() => setShowCancelModal(false)}
-            className="flex-1 border border-gray-200 text-gray-700 font-medium py-2.5 rounded-xl text-sm hover:bg-gray-50 transition-colors"
-          >
-            {t('common_back')}
-          </button>
-          <button
-            onClick={() => void cancelOrder()}
-            disabled={cancelling}
-            className="flex-1 bg-red-500 text-white font-semibold py-2.5 rounded-xl text-sm hover:bg-red-600 transition-colors disabled:opacity-60"
-          >
-            {cancelling ? '...' : t('orders_cancelButton')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      title={t('orders_cancelConfirm')}
+      description="The order will be marked cancelled. If it was already delivered, your stock will be restored automatically."
+      confirmLabel={t('orders_cancelButton')}
+      variant="danger"
+      onConfirm={() => void cancelOrder()}
+      onCancel={() => setShowCancelModal(false)}
+      confirming={cancelling}
+    />
   ) : null
 
   const produceBanner = isProduceOrder && order.status !== 'CANCELLED' && order.status !== 'DELIVERED' ? (
@@ -265,8 +324,40 @@ export default function OrderDetailPage() {
 
   const canDeductStock = canUseFeature('sales.stock_deduction')
 
+  const utilityButtons = (
+    <div className="flex gap-2 flex-wrap print:hidden">
+      <button
+        onClick={downloadCSV}
+        className="flex items-center gap-1.5 text-xs font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors bg-white"
+      >
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        Export CSV
+      </button>
+      <button
+        onClick={copyLalamove}
+        className="flex items-center gap-1.5 text-xs font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors bg-white"
+      >
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        {copyDone ? 'Copied!' : 'Copy Lalamove'}
+      </button>
+      <button
+        onClick={handlePrint}
+        className="flex items-center gap-1.5 text-xs font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors bg-white"
+      >
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        Print Receipt
+      </button>
+    </div>
+  )
+
   const actionBar = order.status !== 'CANCELLED' ? (
-    <div className="fixed bottom-0 left-0 right-0 md:left-60 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2 md:px-6">
+    <div className="fixed bottom-0 left-0 right-0 md:left-60 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2 md:px-6 print:hidden">
       {statusError && <p className="text-xs text-red-600 text-center">{statusError}</p>}
       {nextStatus && order.status !== 'DELIVERED' && (
         // When stock deduction is not available and next step would be DELIVERED, offer PAID instead
@@ -309,8 +400,8 @@ export default function OrderDetailPage() {
     <div className="min-h-screen bg-brand-50 md:bg-white pb-32 md:pb-28">
       {cancelModal}
 
-      {/* Header — shared */}
-      <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-3 md:py-4 sticky top-0 z-10">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-3 md:py-4 sticky top-0 z-10 print:hidden">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="text-gray-500" aria-label={t('common_back')}>
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -332,7 +423,7 @@ export default function OrderDetailPage() {
       </header>
 
       {/* ── Mobile layout (card-based) ── */}
-      <div className="md:hidden p-4 space-y-4">
+      <div className="md:hidden p-4 space-y-4 print:hidden">
         {produceBanner}
 
         {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
@@ -405,13 +496,13 @@ export default function OrderDetailPage() {
               ))}
             </ul>
           )}
-          {order.totalAmount !== null && (
+          {totalNum !== null && (
             <div className="border-t border-gray-100 pt-3 flex justify-between">
               <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-              <p className="text-sm font-semibold text-gray-900">RM {parseFloat(order.totalAmount).toFixed(2)}</p>
+              <p className="text-sm font-semibold text-gray-900">RM {totalNum.toFixed(2)}</p>
             </div>
           )}
-          {(order.amountPaid !== null || order.paymentMethod) && (
+          {(order.amountPaid !== null || order.paymentMethod || balance !== null) && (
             <div className="border-t border-gray-100 pt-3 space-y-1">
               {order.amountPaid !== null && (
                 <div className="flex justify-between text-sm">
@@ -425,6 +516,14 @@ export default function OrderDetailPage() {
                   <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
                 </div>
               )}
+              {balance !== null && (
+                <div className="flex justify-between text-sm">
+                  <p className="text-gray-500">Balance</p>
+                  <p className={`font-semibold ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    {balance > 0 ? `RM ${balance.toFixed(2)}` : 'Paid in full'}
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -436,13 +535,15 @@ export default function OrderDetailPage() {
           </div>
         )}
 
+        {utilityButtons}
+
         <p className="text-xs text-gray-400 text-center">
           {t('orders_receivedAt')} {formatDateTime(order.createdAt)} · {t('orders_sourceLabel')} {order.channel}
         </p>
       </div>
 
       {/* ── Desktop layout (section dividers) ── */}
-      <div className="hidden md:block">
+      <div className="hidden md:block print:hidden">
         {produceBanner && <div className="px-6 pt-5">{produceBanner}</div>}
 
         {/* Order progress — desktop */}
@@ -520,15 +621,15 @@ export default function OrderDetailPage() {
                   </p>
                 </div>
               ))}
-              {order.totalAmount !== null && (
+              {totalNum !== null && (
                 <div className="border-t border-gray-100 pt-3 mt-1 flex justify-between">
                   <p className="text-sm font-bold text-gray-900">{t('orders_totalAmount')}</p>
                   <p className="text-sm font-bold text-gray-900 tabular-nums">
-                    RM {parseFloat(order.totalAmount).toFixed(2)}
+                    RM {totalNum.toFixed(2)}
                   </p>
                 </div>
               )}
-              {(order.amountPaid !== null || order.paymentMethod) && (
+              {(order.amountPaid !== null || order.paymentMethod || balance !== null) && (
                 <div className="border-t border-gray-100 pt-3 space-y-1">
                   {order.amountPaid !== null && (
                     <div className="flex justify-between text-sm">
@@ -540,6 +641,14 @@ export default function OrderDetailPage() {
                     <div className="flex justify-between text-sm">
                       <p className="text-gray-500">Payment</p>
                       <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
+                    </div>
+                  )}
+                  {balance !== null && (
+                    <div className="flex justify-between text-sm">
+                      <p className="text-gray-500">Balance</p>
+                      <p className={`font-semibold tabular-nums ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                        {balance > 0 ? `RM ${balance.toFixed(2)}` : 'Paid in full'}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -560,7 +669,8 @@ export default function OrderDetailPage() {
 
         <div className="border-t border-gray-100" />
 
-        <div className="px-6 py-4 text-center">
+        <div className="px-6 py-4 space-y-3">
+          {utilityButtons}
           <p className="text-xs text-gray-400">
             {t('orders_receivedAt')} {formatDateTime(order.createdAt)} · {t('orders_sourceLabel')} {order.channel}
           </p>
@@ -568,6 +678,79 @@ export default function OrderDetailPage() {
       </div>
 
       {actionBar}
+
+      {/* Print-only receipt — hidden on screen, shown when window.print() is called */}
+      <div className="hidden print:block p-8 text-sm font-sans max-w-sm mx-auto">
+        <div className="text-center mb-5 space-y-0.5">
+          <p className="text-xl font-bold text-gray-900">{orgProfile?.name ?? 'Receipt'}</p>
+          {orgProfile?.address && <p className="text-xs text-gray-600">{orgProfile.address}</p>}
+          {orgProfile?.contactNumber && <p className="text-xs text-gray-600">{orgProfile.contactNumber}</p>}
+        </div>
+
+        <div className="border-t border-b border-gray-900 py-2.5 mb-4 space-y-1 text-xs">
+          <div className="flex justify-between">
+            <span className="text-gray-500">Order</span>
+            <span className="font-mono font-semibold">#{order.id.slice(0, 8).toUpperCase()}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-500">Customer</span>
+            <span className="font-medium">{order.customerName ?? '—'}</span>
+          </div>
+          {order.customerPhone && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Phone</span>
+              <span>{order.customerPhone}</span>
+            </div>
+          )}
+          {order.fulfillmentDate && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Date</span>
+              <span>{order.fulfillmentDate}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5 mb-4">
+          {order.items.map((item, i) => (
+            <div key={i} className="flex justify-between text-xs">
+              <span className="text-gray-800">{item.itemName} <span className="text-gray-400">×{parseFloat(item.quantity)}</span></span>
+              <span className="tabular-nums">RM {parseFloat(item.totalPrice).toFixed(2)}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="border-t border-gray-900 pt-3 space-y-1 text-xs">
+          {totalNum !== null && (
+            <div className="flex justify-between font-bold text-sm">
+              <span>TOTAL</span>
+              <span className="tabular-nums">RM {totalNum.toFixed(2)}</span>
+            </div>
+          )}
+          {paidNum !== null && (
+            <div className="flex justify-between text-gray-700">
+              <span>Amount Paid</span>
+              <span className="tabular-nums">RM {paidNum.toFixed(2)}</span>
+            </div>
+          )}
+          {balance !== null && balance > 0 && (
+            <div className="flex justify-between font-semibold text-gray-900">
+              <span>Balance Due</span>
+              <span className="tabular-nums">RM {balance.toFixed(2)}</span>
+            </div>
+          )}
+          {balance !== null && balance <= 0 && (
+            <p className="text-center font-bold text-gray-900 mt-1 tracking-widest text-xs">PAID IN FULL</p>
+          )}
+        </div>
+
+        {order.notes && (
+          <div className="mt-4 border-t border-gray-200 pt-3 text-xs text-gray-500">
+            <span className="font-semibold">Note: </span>{order.notes}
+          </div>
+        )}
+
+        <p className="text-center text-xs text-gray-400 mt-6">Thank you!</p>
+      </div>
     </div>
   )
 }

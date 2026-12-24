@@ -91,7 +91,7 @@ export default function DashboardPage() {
   const qc = useQueryClient()
   const [tab, setTab] = useState<Tab>(Tab.OVERVIEW)
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('dashboard')
-  const { canUseFeature } = useFeatureFlags()
+  const { canUseFeature, plan, subscriptionEndsAt } = useFeatureFlags()
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['dashboard'],
@@ -114,10 +114,15 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-brand-50 pb-20 md:pb-0">
       <Joyride steps={steps} run={shouldRun} continuous onEvent={handleTourCallback} />
 
-      {/* Shared header — single row: title · tabs · badge */}
+      {/* Shared header — single row: logo · title · tabs · plan badge */}
       <header className="bg-white border-b border-gray-200 px-4 py-2.5 sticky top-0 z-10 md:px-6">
         <div className="flex items-center gap-3">
+          <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1 md:hidden" aria-label="Menu">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <img src="/logo.png" alt="FoundTab" className="h-6 w-auto shrink-0" />
           <h1 className="text-sm font-semibold text-gray-900 shrink-0 md:text-base">{t('dashboard_title')}</h1>
+          <PlanBadge plan={plan} subscriptionEndsAt={subscriptionEndsAt} />
           <div className="flex gap-1 overflow-x-auto scrollbar-hide flex-1 min-w-0">
             {([Tab.OVERVIEW, Tab.TARGETS, ...(canUseFeature('dashboard.stock_values') ? [Tab.STOCK, Tab.GOODS] : [])] as Tab[]).map((tabKey) => (
               <button
@@ -609,35 +614,43 @@ function MobileOverview({
         </button>
       )}
 
-      {/* Daily */}
-      <div className="grid grid-cols-2 gap-3">
-        <MobileMetricCard label={t('dashboard_dailySales')} value={`RM ${d.daily.sales.toFixed(2)}`} valueClass="text-brand-600" />
-        <MobileMetricCard label={t('dashboard_dailyPurchases')} value={`RM ${d.daily.purchases.toFixed(2)}`} valueClass="text-violet-600" />
-        <MobileMetricCard
-          label={t('dashboard_dailyGrossProfit')}
-          value={`RM ${d.daily.grossProfit.toFixed(2)}`}
-          valueClass={d.daily.grossProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}
+      {/* Combined today + this month metric cards */}
+      <div className="space-y-3">
+        <MobilePairCard
+          label={t('dashboard_dailySales')}
+          todayValue={d.daily.sales}
+          monthLabel={t('dashboard_monthlySales')}
+          monthValue={d.monthly.sales}
+          color="brand"
         />
+        <MobilePairCard
+          label={t('dashboard_dailyPurchases')}
+          todayValue={d.daily.purchases}
+          monthLabel={t('dashboard_monthlyPurchases')}
+          monthValue={d.monthly.purchases}
+          color="violet"
+        />
+        <MobilePairCard
+          label={t('dashboard_dailyGrossProfit')}
+          todayValue={d.daily.grossProfit}
+          monthLabel={t('dashboard_monthlyGrossProfit')}
+          monthValue={d.monthly.grossProfit}
+          color="emerald"
+          signed
+        />
+      </div>
+
+      {/* Orders + Margin row */}
+      <div className="grid grid-cols-2 gap-3">
         <MobileMetricCard label={t('dashboard_orders')} value={String(d.monthly.totalOrders)}>
           {d.monthly.pendingOrders > 0 && (
             <p className="text-xs text-amber-600 mt-0.5">{d.monthly.pendingOrders} {t('dashboard_pending')}</p>
           )}
         </MobileMetricCard>
-      </div>
-
-      {/* Monthly */}
-      <div className="grid grid-cols-2 gap-3">
-        <MobileMetricCard label={t('dashboard_monthlySales')} value={`RM ${d.monthly.sales.toFixed(2)}`} valueClass="text-brand-600" />
-        <MobileMetricCard label={t('dashboard_monthlyPurchases')} value={`RM ${d.monthly.purchases.toFixed(2)}`} valueClass="text-violet-600" />
-        <MobileMetricCard
-          label={t('dashboard_monthlyGrossProfit')}
-          value={`RM ${d.monthly.grossProfit.toFixed(2)}`}
-          valueClass={d.monthly.grossProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}
-        />
         <MobileMetricCard label={t('dashboard_margin')} value={`${d.monthly.grossMargin.toFixed(1)}%`} />
       </div>
 
-      {/* Value cards */}
+      {/* Stock values */}
       {canUseFeature('dashboard.stock_values') && (
         <div className="grid grid-cols-2 gap-3">
           <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${d.values.readyStockValue.toFixed(2)}`} valueClass="text-emerald-600" />
@@ -645,6 +658,36 @@ function MobileOverview({
         </div>
       )}
     </>
+  )
+}
+
+function MobilePairCard({
+  label, todayValue, monthLabel, monthValue, color, signed,
+}: {
+  label: string
+  todayValue: number
+  monthLabel: string
+  monthValue: number
+  color: 'brand' | 'violet' | 'emerald'
+  signed?: boolean
+}) {
+  const colorMap = { brand: 'text-brand-600', violet: 'text-violet-600', emerald: 'text-emerald-600' }
+  const todayColor = signed ? (todayValue >= 0 ? 'text-emerald-600' : 'text-red-600') : colorMap[color]
+  const monthColor = signed ? (monthValue >= 0 ? 'text-emerald-600' : 'text-red-600') : colorMap[color]
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 flex justify-between items-stretch gap-4">
+      <div className="flex-1">
+        <p className="text-xs text-gray-400 font-medium mb-1">Today</p>
+        <p className="text-xs text-gray-500 mb-0.5">{label}</p>
+        <p className={`text-lg font-bold ${todayColor}`}>RM {todayValue.toFixed(2)}</p>
+      </div>
+      <div className="w-px bg-gray-100 self-stretch" />
+      <div className="flex-1">
+        <p className="text-xs text-gray-400 font-medium mb-1">This month</p>
+        <p className="text-xs text-gray-500 mb-0.5">{monthLabel}</p>
+        <p className={`text-lg font-bold ${monthColor}`}>RM {monthValue.toFixed(2)}</p>
+      </div>
+    </div>
   )
 }
 
@@ -703,6 +746,32 @@ function StockList({ items, onNavigate, t }: { items: StockItem[]; onNavigate: (
       <Pagination page={page} pageSize={PAGE_SIZE} total={sorted.length} onPageChange={setPage} />
       <button onClick={onNavigate} className="text-xs text-brand-600 font-medium">{t('dashboard_viewStockHistory')}</button>
     </div>
+  )
+}
+
+function PlanBadge({ plan, subscriptionEndsAt }: { plan: string; subscriptionEndsAt: string | null }) {
+  const PLAN_COLOR: Record<string, string> = {
+    TRIAL: 'bg-amber-100 text-amber-700',
+    STARTER: 'bg-sky-100 text-sky-700',
+    GROWTH: 'bg-emerald-100 text-emerald-700',
+    ADVANCE: 'bg-violet-100 text-violet-700',
+    PRO: 'bg-brand-100 text-brand-700',
+  }
+  const colorClass = PLAN_COLOR[plan] ?? 'bg-gray-100 text-gray-600'
+  const expiryLabel = (() => {
+    if (!subscriptionEndsAt) return null
+    const d = new Date(subscriptionEndsAt)
+    if (isNaN(d.getTime())) return null
+    const diff = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    if (diff < 0) return 'Expired'
+    if (diff === 0) return 'Expires today'
+    if (diff <= 7) return `${diff}d left`
+    return d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
+  })()
+  return (
+    <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full ${colorClass}`}>
+      {plan}{expiryLabel ? ` · ${expiryLabel}` : ''}
+    </span>
   )
 }
 

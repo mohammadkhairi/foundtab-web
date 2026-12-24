@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { clearStoredToken, getStoredToken } from '../hooks/useAuth'
 import { apiFetch } from '../lib/api'
@@ -112,10 +112,35 @@ function LockIcon() {
   )
 }
 
-function MenuIcon() {
+function PlayCircleIcon({ size = 5 }: { size?: number }) {
   return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+    <svg className={`w-${size} h-${size}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  )
+}
+
+function BeakerIcon({ size = 5 }: { size?: number }) {
+  return (
+    <svg className={`w-${size} h-${size}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+    </svg>
+  )
+}
+
+function TemplateIcon({ size = 5 }: { size?: number }) {
+  return (
+    <svg className={`w-${size} h-${size}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    </svg>
+  )
+}
+
+function HistoryIcon({ size = 5 }: { size?: number }) {
+  return (
+    <svg className={`w-${size} h-${size}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
   )
 }
@@ -141,6 +166,12 @@ export default function BottomNav() {
   const [showIosSheet, setShowIosSheet] = useState(false)
   const pwa = usePWAInstall()
 
+  useEffect(() => {
+    const handler = () => setDrawerOpen(true)
+    window.addEventListener('open-sidebar', handler)
+    return () => window.removeEventListener('open-sidebar', handler)
+  }, [])
+
   function handleInstallClick() {
     if (pwa.type === 'android') void pwa.install()
     else if (pwa.type === 'ios') setShowIosSheet(true)
@@ -150,6 +181,7 @@ export default function BottomNav() {
     { path: '/dashboard', label: t('nav_home'), icon: <HomeIcon />, moduleKey: 'dashboard' },
     { path: '/purchases', label: t('nav_purchases'), icon: <ShoppingCartIcon />, moduleKey: 'purchases' },
     { path: '/orders', label: t('nav_orders'), icon: <ShoppingBagIcon />, moduleKey: 'orders' },
+    { path: '/sales', label: t('nav_sales'), icon: <ReceiptIcon /> },
   ]
 
   const NAV_GROUPS: NavGroup[] = [
@@ -172,10 +204,10 @@ export default function BottomNav() {
     {
       label: 'Production',
       items: [
-        { path: '/production', label: 'Production', icon: <ClipboardIcon size={4} />, moduleKey: 'productions' },
-        { path: '/recipes', label: t('nav_recipes'), icon: <ClipboardIcon size={4} />, moduleKey: 'recipes', requiresProductRecords: true },
-        { path: '/production-templates', label: t('nav_productionTemplates'), icon: <ClipboardIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
-        { path: '/productions', label: t('nav_productionLog'), icon: <ClipboardIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
+        { path: '/production', label: 'Production', icon: <PlayCircleIcon size={4} />, moduleKey: 'productions' },
+        { path: '/recipes', label: t('nav_recipes'), icon: <BeakerIcon size={4} />, moduleKey: 'recipes', requiresProductRecords: true },
+        { path: '/production-templates', label: t('nav_productionTemplates'), icon: <TemplateIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
+        { path: '/productions', label: t('nav_productionLog'), icon: <HistoryIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
       ],
     },
     {
@@ -293,16 +325,6 @@ export default function BottomNav() {
             )
           })}
 
-          {/* Menu button */}
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className={`flex-1 flex flex-col items-center justify-center pt-2 pb-3 gap-1 transition-colors ${
-              drawerOpen ? 'text-brand-600' : 'text-gray-400'
-            }`}
-          >
-            <MenuIcon />
-            <span className="text-[10px] font-medium">{t('nav_more')}</span>
-          </button>
         </div>
       </nav>
 
