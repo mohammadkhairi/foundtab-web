@@ -56,7 +56,12 @@ export default function SalesListPage() {
       {/* Mobile header */}
       <header className="bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 sticky top-0 z-10 md:hidden">
         <div className="flex items-center justify-between">
-          <h1 className="text-base font-semibold text-gray-900">{t('sales_title')}</h1>
+          <div className="flex items-center gap-3">
+            <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <h1 className="text-base font-semibold text-gray-900">{t('sales_title')}</h1>
+          </div>
           <button
             onClick={() => navigate('/sales/scan')}
             className="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center"
@@ -224,14 +229,6 @@ export default function SalesListPage() {
         )}
       </div>
 
-      <div className="fixed bottom-20 right-4 md:hidden">
-        <button
-          onClick={() => navigate('/sales/new')}
-          className="text-xs text-brand-600 bg-white border border-brand-200 rounded-full px-3 py-1.5 shadow-sm"
-        >
-          + {t('common_add')}
-        </button>
-      </div>
     </div>
   )
 }

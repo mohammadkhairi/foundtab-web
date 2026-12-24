@@ -289,37 +289,38 @@ export default function SalesFormPage() {
 
         {/* Scan tab — upload phase */}
         {tab === 'scan' && scanPhase === 'upload' && (
-          <div className="space-y-4">
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => { if (e.key === 'Enter') fileRef.current?.click() }}
-              className="bg-white border-2 border-dashed border-brand-300 rounded-2xl p-16 text-center cursor-pointer hover:border-brand-400 transition-colors flex flex-col items-center justify-center min-h-56"
-            >
+          <div className="space-y-3">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden">
               {uploading ? (
-                <div className="space-y-2">
-                  <div className="w-10 h-10 rounded-full border-[3px] border-slate-200 border-t-brand-500 animate-spin mx-auto" />
-                  <p className="text-sm text-gray-500">{t('sales_extracting')}</p>
+                <div className="flex flex-col items-center justify-center gap-3 py-16 px-6">
+                  <div className="w-12 h-12 rounded-full border-[3px] border-slate-200 border-t-brand-500 animate-spin" />
+                  <p className="text-sm text-gray-500 font-medium">{t('sales_extracting')}</p>
+                  <p className="text-xs text-gray-400">Reading your closing report…</p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="w-14 h-14 rounded-full bg-brand-100 flex items-center justify-center mx-auto">
-                    <svg className="w-7 h-7 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="w-full flex flex-col items-center gap-5 py-10 px-6 hover:bg-gray-50 active:bg-gray-100 transition-colors text-center"
+                >
+                  <div className="w-20 h-20 rounded-full bg-brand-50 border-2 border-brand-200 flex items-center justify-center">
+                    <svg className="w-9 h-9 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                   </div>
-                  <p className="text-sm font-medium text-gray-900">{t('sales_takePhoto')}</p>
-                  <p className="text-xs text-gray-500">{t('sales_takePhotoDesc')}</p>
-                </div>
+                  <div>
+                    <p className="text-base font-semibold text-gray-900">{t('sales_takePhoto')}</p>
+                    <p className="text-sm text-gray-500 mt-1">{t('sales_takePhotoDesc')}</p>
+                  </div>
+                  <span className="bg-brand-500 text-white text-sm font-semibold px-8 py-2.5 rounded-xl w-full">
+                    Take photo / Upload
+                  </span>
+                </button>
               )}
             </div>
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
-            <button onClick={() => setTab('manual')} className="w-full text-brand-600 text-sm font-medium py-2">
-              Enter manually instead
-            </button>
           </div>
         )}
 

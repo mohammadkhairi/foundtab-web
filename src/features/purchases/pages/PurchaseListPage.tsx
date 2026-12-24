@@ -61,7 +61,12 @@ export default function PurchaseListPage() {
       {/* Mobile header */}
       <header className="bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 sticky top-0 z-10 md:hidden">
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-base font-semibold text-gray-900">{t('purchases_title')}</h1>
+          <div className="flex items-center gap-3">
+            <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <h1 className="text-base font-semibold text-gray-900">{t('purchases_title')}</h1>
+          </div>
           <button
             data-tour="purchase-scan"
             onClick={() => navigate('/purchases/scan')}
@@ -156,7 +161,19 @@ export default function PurchaseListPage() {
                         <p className="text-sm font-medium text-gray-900 truncate">
                           {purchase.supplierName ?? t('purchases_noSupplier')}
                         </p>
-                        <p className="text-xs text-gray-400 mt-0.5">{formatDate(purchase.receiptDate)}</p>
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                          <p className="text-xs text-gray-400">{formatDate(purchase.receiptDate)}</p>
+                          {purchase.itemCount !== undefined && (
+                            <p className="text-xs text-gray-400">{purchase.itemCount} item{purchase.itemCount !== 1 ? 's' : ''}</p>
+                          )}
+                          <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
+                            purchase.status === 'SUBMITTED'
+                              ? 'bg-green-50 text-green-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}>
+                            {purchase.status === 'SUBMITTED' ? 'Submitted' : 'Draft'}
+                          </span>
+                        </div>
                       </div>
                       {purchase.totalAmount !== null && (
                         <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">
@@ -193,6 +210,8 @@ export default function PurchaseListPage() {
                   <tr className="border-b border-gray-100 bg-gray-50">
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('purchases_supplier')}</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('purchases_date')}</th>
+                    <th className="text-center px-4 py-3 font-medium text-gray-500">Items</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('purchases_totalAmount')}</th>
                   </tr>
                 </thead>
@@ -207,6 +226,18 @@ export default function PurchaseListPage() {
                         {purchase.supplierName ?? <span className="text-gray-400">{t('purchases_noSupplier')}</span>}
                       </td>
                       <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDate(purchase.receiptDate)}</td>
+                      <td className="px-4 py-3 text-center text-sm text-gray-500 tabular-nums">
+                        {purchase.itemCount ?? '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          purchase.status === 'SUBMITTED'
+                            ? 'bg-green-50 text-green-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}>
+                          {purchase.status === 'SUBMITTED' ? 'Submitted' : 'Draft'}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">
                         {purchase.totalAmount !== null ? `RM ${parseFloat(purchase.totalAmount).toFixed(2)}` : '—'}
                       </td>
