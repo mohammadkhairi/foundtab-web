@@ -21,6 +21,7 @@ type FlagsResponse = {
   methodology: Methodology
   modules: ModuleStatus[]
   features: Record<string, boolean>
+  subscriptionEndsAt: string | null
 }
 
 type ContextValue = {
@@ -28,6 +29,7 @@ type ContextValue = {
   methodology: Methodology
   modules: ModuleStatus[]
   features: Record<string, boolean>
+  subscriptionEndsAt: string | null
   loading: boolean
   isAccessible: (key: string) => boolean
   isLocked: (key: string) => boolean
@@ -52,6 +54,7 @@ const DEFAULT_CTX: ContextValue = {
   methodology: 'NAME_ONLY',
   modules: DEFAULT_MODULES,
   features: {},
+  subscriptionEndsAt: null,
   loading: true,
   isAccessible: () => true,
   isLocked: () => false,
@@ -117,6 +120,7 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
   const methodology: Methodology = data?.methodology ?? 'NAME_ONLY'
   const modules = data?.modules ?? DEFAULT_MODULES
   const features = data?.features ?? {}
+  const subscriptionEndsAt = data?.subscriptionEndsAt ?? null
 
   function isAccessible(key: string) {
     const mod = modules.find((m) => m.key === key)
@@ -144,7 +148,7 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <FeatureFlagsContext.Provider value={{ plan, methodology, modules, features, loading: isPending, isAccessible, isLocked, canUseFeature, isNameOnly, isProductRecords }}>
+    <FeatureFlagsContext.Provider value={{ plan, methodology, modules, features, subscriptionEndsAt, loading: isPending, isAccessible, isLocked, canUseFeature, isNameOnly, isProductRecords }}>
       {children}
     </FeatureFlagsContext.Provider>
   )
