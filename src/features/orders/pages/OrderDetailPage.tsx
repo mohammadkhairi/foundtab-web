@@ -482,9 +482,9 @@ export default function OrderDetailPage() {
                 {safePhone}
               </a>
             )}
-            {order.customerAddress && (
-              <p className="text-sm text-gray-600">{order.customerAddress}</p>
-            )}
+            <p className="text-sm text-gray-600">
+              {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
+            </p>
           </div>
           {(order.covers || order.fulfillmentDate) && (
             <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-3 text-xs text-gray-500">
@@ -605,9 +605,9 @@ export default function OrderDetailPage() {
               {safePhone}
             </a>
           )}
-          {order.customerAddress && (
-            <p className="text-sm text-gray-600 mt-0.5">{order.customerAddress}</p>
-          )}
+          <p className="text-sm text-gray-600 mt-0.5">
+            {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
+          </p>
           {(order.covers || order.fulfillmentDate) && (
             <div className="mt-2 flex gap-4 text-xs text-gray-400">
               {order.covers && <span>{order.covers} customer{order.covers !== 1 ? 's' : ''}</span>}
