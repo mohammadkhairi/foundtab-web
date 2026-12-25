@@ -69,6 +69,8 @@ type DashboardResponse = {
   checklistStatus: ChecklistStatus
 }
 
+type ChartDay = { date: string; sales: number }
+
 const Tab = { OVERVIEW: 'overview', TARGETS: 'targets', STOCK: 'stock', GOODS: 'goods' } as const
 type Tab = (typeof Tab)[keyof typeof Tab]
 
@@ -96,6 +98,18 @@ export default function DashboardPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => apiFetch<DashboardResponse>('/api/v1/dashboard', { token }),
+    enabled: !!token,
+  })
+
+  const chartFrom = (() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
+  })()
+  const chartTo = new Date().toISOString().slice(0, 10)
+
+  const { data: chartDays = [] } = useQuery({
+    queryKey: ['dashboard-sales-chart', chartFrom, chartTo],
+    queryFn: () => apiFetch<ChartDay[]>(`/api/v1/dashboard/sales-chart?from=${chartFrom}&to=${chartTo}`, { token }),
     enabled: !!token,
   })
 
@@ -160,7 +174,7 @@ export default function DashboardPage() {
       {/* Mobile content */}
       <div className="md:hidden p-4 space-y-4" data-tour="dashboard-summary">
         {d.showChecklist && <SetupChecklist status={d.checklistStatus} />}
-        {tab === Tab.OVERVIEW && <MobileOverview d={d} navigate={navigate} t={t} canUseFeature={canUseFeature} />}
+        {tab === Tab.OVERVIEW && <MobileOverview d={d} navigate={navigate} t={t} canUseFeature={canUseFeature} chartDays={chartDays} />}
         {tab === Tab.TARGETS && (
           <TargetsSection
             targets={d.targets}
@@ -210,6 +224,14 @@ export default function DashboardPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
+            )}
+
+            {/* Sales chart */}
+            {chartDays.length > 0 && (
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">Daily Sales — This Month</p>
+                <SalesBarChart days={chartDays} />
+              </div>
             )}
 
             {/* Row 1: Daily + Monthly metrics */}
@@ -593,12 +615,13 @@ function DesktopFinishedGoodsTable({ items, t }: { items: FinishedGoodsItem[]; t
 // ── Mobile components ────────────────────────────────────────────────────────
 
 function MobileOverview({
-  d, navigate, t, canUseFeature,
+  d, navigate, t, canUseFeature, chartDays,
 }: {
   d: DashboardResponse
   navigate: (p: string) => void
   t: (key: TranslationKey) => string
   canUseFeature: (key: string) => boolean
+  chartDays: ChartDay[]
 }) {
   return (
     <>
@@ -655,6 +678,14 @@ function MobileOverview({
         <div className="grid grid-cols-2 gap-3">
           <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${d.values.readyStockValue.toFixed(2)}`} valueClass="text-emerald-600" />
           <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${d.values.rawMaterialValue.toFixed(2)}`} valueClass="text-brand-600" />
+        </div>
+      )}
+
+      {/* Sales chart */}
+      {chartDays.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Daily Sales — This Month</p>
+          <SalesBarChart days={chartDays} />
         </div>
       )}
     </>
@@ -804,6 +835,67 @@ function FinishedGoodsList({ items, onNavigate, t }: { items: FinishedGoodsItem[
       )}
       <Pagination page={page} pageSize={PAGE_SIZE} total={items.length} onPageChange={setPage} />
       <button onClick={onNavigate} className="text-xs text-brand-600 font-medium">{t('dashboard_logNewProduction')}</button>
+    </div>
+  )
+}
+
+// ── Sales bar chart ──────────────────────────────────────────────────────────
+
+function SalesBarChart({ days }: { days: ChartDay[] }) {
+  const today = new Date().toISOString().slice(0, 10)
+  const maxSales = Math.max(...days.map((d) => d.sales), 0.01)
+  const chartHeight = 80
+  const barGap = 2
+  const totalWidth = 300
+  const barWidth = Math.max(1, (totalWidth - barGap * (days.length - 1)) / days.length)
+
+  return (
+    <div className="w-full overflow-hidden">
+      <svg
+        viewBox={`0 0 ${totalWidth} ${chartHeight + 18}`}
+        className="w-full"
+        aria-label="Daily sales bar chart"
+      >
+        {days.map((day, i) => {
+          const barH = Math.max(2, (day.sales / maxSales) * chartHeight)
+          const x = i * (barWidth + barGap)
+          const y = chartHeight - barH
+          const isToday = day.date === today
+          const dayNum = parseInt(day.date.slice(8), 10)
+          const showLabel = dayNum === 1 || dayNum % 5 === 0 || isToday
+
+          return (
+            <g key={day.date}>
+              <rect
+                x={x}
+                y={y}
+                width={barWidth}
+                height={barH}
+                rx={1}
+                fill={isToday ? '#0ea5e9' : day.sales > 0 ? '#bae6fd' : '#f1f5f9'}
+              />
+              {showLabel && (
+                <text
+                  x={x + barWidth / 2}
+                  y={chartHeight + 13}
+                  textAnchor="middle"
+                  fontSize="7"
+                  fill={isToday ? '#0ea5e9' : '#94a3b8'}
+                  fontWeight={isToday ? 'bold' : 'normal'}
+                >
+                  {dayNum}
+                </text>
+              )}
+            </g>
+          )
+        })}
+      </svg>
+
+      {/* Legend: max value */}
+      <div className="flex justify-between mt-1 px-0.5">
+        <span className="text-[10px] text-gray-400">0</span>
+        <span className="text-[10px] text-gray-400">RM {maxSales >= 1000 ? `${(maxSales / 1000).toFixed(1)}k` : maxSales.toFixed(0)}</span>
+      </div>
     </div>
   )
 }
