@@ -371,7 +371,7 @@ export default function OrderDetailPage() {
   )
 
   const actionBar = order.status !== 'CANCELLED' ? (
-    <div className="fixed bottom-0 left-0 right-0 md:left-60 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2 md:px-6 print:hidden">
+    <div className="fixed bottom-14 left-0 right-0 md:bottom-0 md:left-60 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2 md:px-6 print:hidden">
       {statusError && <p className="text-xs text-red-600 text-center">{statusError}</p>}
       {nextStatus && order.status !== 'DELIVERED' && (
         // When stock deduction is not available and next step would be DELIVERED, offer PAID instead
@@ -411,7 +411,7 @@ export default function OrderDetailPage() {
   ) : null
 
   return (
-    <div className="min-h-screen bg-brand-50 md:bg-white pb-32 md:pb-28">
+    <div className="min-h-screen bg-brand-50 md:bg-white pb-48 md:pb-28">
       {cancelModal}
       {statusModal}
 
@@ -521,21 +521,21 @@ export default function OrderDetailPage() {
             <div className="border-t border-gray-100 pt-3 space-y-1">
               {order.amountPaid !== null && (
                 <div className="flex justify-between text-sm">
-                  <p className="text-gray-500">Amount paid</p>
+                  <p className="text-gray-500">{t('orders_amountPaid')}</p>
                   <p className="text-gray-900 font-medium">RM {parseFloat(order.amountPaid).toFixed(2)}</p>
                 </div>
               )}
               {order.paymentMethod && (
                 <div className="flex justify-between text-sm">
-                  <p className="text-gray-500">Payment</p>
+                  <p className="text-gray-500">{t('orders_payment')}</p>
                   <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
                 </div>
               )}
               {balance !== null && (
                 <div className="flex justify-between text-sm">
-                  <p className="text-gray-500">Balance</p>
+                  <p className="text-gray-500">{t('orders_balance')}</p>
                   <p className={`font-semibold ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                    {balance > 0 ? `RM ${balance.toFixed(2)}` : 'Paid in full'}
+                    {balance > 0 ? `RM ${balance.toFixed(2)}` : t('orders_paidInFull')}
                   </p>
                 </div>
               )}
@@ -648,21 +648,21 @@ export default function OrderDetailPage() {
                 <div className="border-t border-gray-100 pt-3 space-y-1">
                   {order.amountPaid !== null && (
                     <div className="flex justify-between text-sm">
-                      <p className="text-gray-500">Amount paid</p>
+                      <p className="text-gray-500">{t('orders_amountPaid')}</p>
                       <p className="text-gray-900 font-medium tabular-nums">RM {parseFloat(order.amountPaid).toFixed(2)}</p>
                     </div>
                   )}
                   {order.paymentMethod && (
                     <div className="flex justify-between text-sm">
-                      <p className="text-gray-500">Payment</p>
+                      <p className="text-gray-500">{t('orders_payment')}</p>
                       <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
                     </div>
                   )}
                   {balance !== null && (
                     <div className="flex justify-between text-sm">
-                      <p className="text-gray-500">Balance</p>
+                      <p className="text-gray-500">{t('orders_balance')}</p>
                       <p className={`font-semibold tabular-nums ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                        {balance > 0 ? `RM ${balance.toFixed(2)}` : 'Paid in full'}
+                        {balance > 0 ? `RM ${balance.toFixed(2)}` : t('orders_paidInFull')}
                       </p>
                     </div>
                   )}
@@ -743,18 +743,18 @@ export default function OrderDetailPage() {
           )}
           {paidNum !== null && (
             <div className="flex justify-between text-gray-700">
-              <span>Amount Paid</span>
+              <span>{t('orders_amountPaid')}</span>
               <span className="tabular-nums">RM {paidNum.toFixed(2)}</span>
             </div>
           )}
           {balance !== null && balance > 0 && (
             <div className="flex justify-between font-semibold text-gray-900">
-              <span>Balance Due</span>
+              <span>{t('orders_balanceDue')}</span>
               <span className="tabular-nums">RM {balance.toFixed(2)}</span>
             </div>
           )}
           {balance !== null && balance <= 0 && (
-            <p className="text-center font-bold text-gray-900 mt-1 tracking-widest text-xs">PAID IN FULL</p>
+            <p className="text-center font-bold text-gray-900 mt-1 tracking-widest text-xs">{t('orders_paidInFull').toUpperCase()}</p>
           )}
         </div>
 

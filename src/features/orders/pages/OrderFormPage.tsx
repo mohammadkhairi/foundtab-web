@@ -415,7 +415,7 @@ export default function OrderFormPage() {
   return (
     <>
       {/* ── Mobile layout ── */}
-      <div className="min-h-screen bg-brand-50 pb-24 md:hidden">
+      <div className="min-h-screen bg-brand-50 pb-40 md:hidden">
         <header className="bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate(-1)} className="text-gray-500" aria-label={t('common_back')}>
@@ -509,7 +509,7 @@ export default function OrderFormPage() {
         </form>
 
         {/* Fixed bottom CTA */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2">
+        <div className="fixed bottom-14 left-0 right-0 z-30 bg-white border-t border-gray-100 px-4 py-3 space-y-2">
           <div className="flex gap-2">
             <button
               type="submit"

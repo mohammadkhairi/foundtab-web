@@ -69,7 +69,6 @@ export default function ProductionQueuePage() {
   const { isProductRecords } = useFeatureFlags()
   const [date, setDate] = useState(todayISO())
   const [search, setSearch] = useState('')
-  const [showOrders, setShowOrders] = useState(false)
   const printRef = useRef<HTMLDivElement>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -81,7 +80,7 @@ export default function ProductionQueuePage() {
   const { data: ordersData } = useQuery({
     queryKey: ['orders-by-date', date],
     queryFn: () => apiFetch<{ items: OrderForDate[] }>(`/api/v1/orders?fulfillmentDate=${date}&pageSize=100`, { token }),
-    enabled: !!token && showOrders,
+    enabled: !!token,
   })
 
   function handlePrint() {
@@ -113,6 +112,7 @@ export default function ProductionQueuePage() {
 
   const catalogueItems = productRecordsMode ? rawCatalogueItems : []
   const hasData = (data?.products.length ?? 0) > 0 || (data?.catalogueItems.length ?? 0) > 0
+  const hasOrders = (ordersData?.items.length ?? 0) > 0
 
   const { names: catalogueNames, customers, grid } = groupByCatalogue(catalogueItems)
 
@@ -121,7 +121,12 @@ export default function ProductionQueuePage() {
       {/* Mobile header */}
       <header className="bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 sticky top-0 z-10 md:hidden print:hidden">
         <div className="flex items-center justify-between">
-          <h1 className="text-base font-semibold text-gray-900">Production</h1>
+          <div className="flex items-center gap-2">
+            <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <h1 className="text-base font-semibold text-gray-900">Production</h1>
+          </div>
           <button
             onClick={handlePrint}
             className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700"
@@ -200,22 +205,10 @@ export default function ProductionQueuePage() {
         {isError && <ErrorState onRetry={() => void refetch()} />}
 
         {/* Orders for this date */}
-        <section>
-          <button
-            type="button"
-            onClick={() => setShowOrders((v) => !v)}
-            className="flex items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800 print:hidden"
-          >
-            <svg className={`w-4 h-4 transition-transform ${showOrders ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-            Orders for {date}
-          </button>
-          {showOrders && (
-            <div className="mt-3 space-y-2">
-              {(!ordersData || ordersData.items.length === 0) && (
-                <p className="text-sm text-gray-400">No orders for this date.</p>
-              )}
+        {hasOrders && (
+          <section>
+            <h2 className="text-sm font-semibold text-gray-700 mb-3">Orders for {date}</h2>
+            <div className="space-y-2">
               {ordersData?.items.map((order) => {
                 const total = order.totalAmount ? parseFloat(order.totalAmount) : null
                 const paid = order.amountPaid ? parseFloat(order.amountPaid) : null
@@ -252,10 +245,10 @@ export default function ProductionQueuePage() {
                 )
               })}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        {!isLoading && !isError && !hasData && (
+        {!isLoading && !isError && !hasData && !hasOrders && (
           <div className="text-center py-16 text-gray-400">
             <p className="text-sm">No production plan for {date}</p>
           </div>

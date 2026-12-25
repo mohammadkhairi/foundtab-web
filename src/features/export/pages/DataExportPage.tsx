@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
 import { useT } from '../../../hooks/useT'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
@@ -25,7 +24,6 @@ function getCurrentMonthRange(): DateRange {
 }
 
 export default function DataExportPage() {
-  const navigate = useNavigate()
   const { refreshToken } = useAuth()
   const t = useT()
   const { isNameOnly, isAccessible } = useFeatureFlags()
@@ -78,10 +76,8 @@ export default function DataExportPage() {
     <div className="min-h-screen bg-brand-50 pb-20">
       <header className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="text-gray-500" aria-label={t('common_back')}>
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+          <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
           <h1 className="text-base font-semibold text-gray-900">{t('export_title')}</h1>
         </div>
@@ -91,7 +87,7 @@ export default function DataExportPage() {
         <p className="text-sm text-gray-500">{t('export_desc')}</p>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Jenis data</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('export_dataType')}</p>
           {EXPORT_OPTIONS.map((opt) => (
             <label key={opt.type} className="flex items-start gap-3 cursor-pointer">
               <input
@@ -111,10 +107,10 @@ export default function DataExportPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tempoh</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('export_period')}</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-gray-500 mb-1" htmlFor="from-date">Dari</label>
+              <label className="block text-xs text-gray-500 mb-1" htmlFor="from-date">{t('export_from')}</label>
               <input
                 id="from-date"
                 type="date"
@@ -124,7 +120,7 @@ export default function DataExportPage() {
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-500 mb-1" htmlFor="to-date">Hingga</label>
+              <label className="block text-xs text-gray-500 mb-1" htmlFor="to-date">{t('export_to')}</label>
               <input
                 id="to-date"
                 type="date"

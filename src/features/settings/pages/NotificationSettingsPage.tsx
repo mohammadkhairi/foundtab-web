@@ -21,10 +21,8 @@ export default function NotificationSettingsPage() {
     <div className="min-h-screen bg-brand-50 pb-20">
       <header className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="text-gray-500" aria-label={t('common_back')}>
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+          <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
           <h1 className="text-base font-semibold text-gray-900">{t('nav_settings')}</h1>
         </div>
@@ -43,7 +41,7 @@ export default function NotificationSettingsPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </span>
-              Account &amp; Profile
+              {t('settings_accountProfile')}
             </span>
             <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -57,10 +55,10 @@ export default function NotificationSettingsPage() {
             <p className="text-sm font-medium text-gray-900">{t('settings_language')}</p>
             <p className="text-xs text-gray-500 mt-0.5">{t('settings_languageDesc')}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setLang('en')}
-              className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${
+              className={`py-2 rounded-xl text-sm font-medium transition-colors ${
                 lang === 'en' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >
@@ -68,11 +66,27 @@ export default function NotificationSettingsPage() {
             </button>
             <button
               onClick={() => setLang('ms')}
-              className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${
+              className={`py-2 rounded-xl text-sm font-medium transition-colors ${
                 lang === 'ms' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >
               {t('settings_malay')}
+            </button>
+            <button
+              onClick={() => setLang('zh')}
+              className={`py-2 rounded-xl text-sm font-medium transition-colors ${
+                lang === 'zh' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {t('settings_chinese')}
+            </button>
+            <button
+              onClick={() => setLang('ta')}
+              className={`py-2 rounded-xl text-sm font-medium transition-colors ${
+                lang === 'ta' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {t('settings_tamil')}
             </button>
           </div>
         </div>
@@ -146,8 +160,8 @@ export default function NotificationSettingsPage() {
         {/* Clear local data */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
           <div>
-            <p className="text-sm font-medium text-gray-900">Reset app cache</p>
-            <p className="text-xs text-gray-500 mt-0.5">Removes cached install prompts. Does not log you out.</p>
+            <p className="text-sm font-medium text-gray-900">{t('settings_resetCacheTitle')}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{t('settings_resetCacheDesc')}</p>
           </div>
           <button
             onClick={() => {

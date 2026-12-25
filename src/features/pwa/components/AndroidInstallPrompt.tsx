@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useT } from '../../../hooks/useT'
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -6,6 +7,7 @@ type BeforeInstallPromptEvent = Event & {
 }
 
 export default function AndroidInstallPrompt() {
+  const t = useT()
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [dismissed, setDismissed] = useState(false)
 
@@ -46,21 +48,21 @@ export default function AndroidInstallPrompt() {
     <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 shadow-lg z-30">
       <div className="flex items-center gap-3">
         <div className="flex-1">
-          <p className="text-sm font-semibold text-gray-900">Pasang FoundTab</p>
-          <p className="text-xs text-gray-500">Akses lebih pantas dari skrin utama anda.</p>
+          <p className="text-sm font-semibold text-gray-900">{t('pwa_androidTitle')}</p>
+          <p className="text-xs text-gray-500">{t('pwa_androidDesc')}</p>
         </div>
         <button
           onClick={handleDismiss}
           className="text-gray-400 text-sm px-2"
-          aria-label="Tidak"
+          aria-label={t('pwa_androidDismiss')}
         >
-          Tidak
+          {t('pwa_androidDismiss')}
         </button>
         <button
           onClick={handleInstall}
           className="bg-brand-500 text-white text-sm font-medium px-3 py-1.5 rounded-lg"
         >
-          Pasang
+          {t('pwa_androidInstall')}
         </button>
       </div>
     </div>
