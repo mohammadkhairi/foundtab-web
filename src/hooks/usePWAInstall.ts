@@ -7,6 +7,7 @@ type BeforeInstallPromptEvent = Event & {
 
 export type PWAInstallState =
   | { type: 'android'; install: () => Promise<void> }
+  | { type: 'android-manual' }
   | { type: 'ios' }
   | { type: 'installed' }
   | { type: 'unsupported' }
@@ -28,6 +29,10 @@ if (typeof window !== 'undefined') {
 
 function isIos() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent)
+}
+
+function isAndroid() {
+  return /android/i.test(navigator.userAgent)
 }
 
 function isInStandaloneMode() {
@@ -89,6 +94,9 @@ export function usePWAInstall(): PWAInstallState {
   }
 
   if (isIos()) return { type: 'ios' }
+
+  // Android Chrome without the auto-prompt: show manual instructions
+  if (isAndroid()) return { type: 'android-manual' }
 
   return { type: 'unsupported' }
 }
