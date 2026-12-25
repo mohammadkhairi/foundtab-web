@@ -214,7 +214,7 @@ export default function ProductionFormPage() {
       )
       setPreview(result)
     } catch (err) {
-      setPreviewError(err instanceof ApiError ? err.message : 'Failed to check stock')
+      setPreviewError(err instanceof ApiError ? err.message : t('productions_errorCheckStock'))
       setPreview(null)
     } finally {
       setPreviewLoading(false)
@@ -227,11 +227,11 @@ export default function ProductionFormPage() {
     if (stockConsumeEnabled) {
       if (!recipeId) { setError(t('productions_errorSelectRecipe')); return }
     } else {
-      if (!productName.trim()) { setError('Please enter a product name.'); return }
+      if (!productName.trim()) { setError(t('productions_errorEnterProductName')); return }
     }
     if (!batchCount || parseFloat(batchCount) <= 0) { setError(t('productions_errorQuantity')); return }
     if (stockConsumeEnabled && preview && !preview.sufficient) {
-      setError(`Not enough ingredients. Max you can make: ${preview.maxBatchCount} batches.`)
+      setError(t('productions_errorMaxBatches').replace('{n}', String(preview.maxBatchCount)))
       return
     }
     const freshToken = await refreshToken()
@@ -276,10 +276,10 @@ export default function ProductionFormPage() {
   async function handleMultiSubmit(e: React.FormEvent) {
     e.preventDefault()
     const enabled = rows.filter((r) => r.enabled)
-    if (enabled.length === 0) { setError('Enable at least one item to create a production run.'); return }
-    if (enabled.some((r) => !r.recipeId)) { setError('Please select a recipe for every enabled item.'); return }
+    if (enabled.length === 0) { setError(t('productions_errorEnableItem')); return }
+    if (enabled.some((r) => !r.recipeId)) { setError(t('productions_errorSelectRecipeAll')); return }
     if (enabled.some((r) => !r.batchCount || parseFloat(r.batchCount) <= 0)) {
-      setError('Enter a valid batch count for every enabled item.')
+      setError(t('productions_errorBatchCountAll'))
       return
     }
     const freshToken = await refreshToken()
@@ -311,9 +311,9 @@ export default function ProductionFormPage() {
   async function handleStarterOrderSubmit(e: React.FormEvent) {
     e.preventDefault()
     const enabled = starterRows.filter((r) => r.enabled)
-    if (enabled.length === 0) { setError('Select at least one item to log.'); return }
+    if (enabled.length === 0) { setError(t('productions_errorSelectItem')); return }
     if (enabled.some((r) => !r.batchCount || parseFloat(r.batchCount) <= 0)) {
-      setError('Enter a valid quantity for every selected item.')
+      setError(t('productions_errorQtyAll'))
       return
     }
     const freshToken = await refreshToken()
@@ -347,9 +347,9 @@ export default function ProductionFormPage() {
   // ── Linked order banner ──
   const orderBanner = linkedOrder ? (
     <div className="rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 space-y-1">
-      <p className="text-xs font-semibold text-purple-500 uppercase tracking-wide">Linked order</p>
+      <p className="text-xs font-semibold text-purple-500 uppercase tracking-wide">{t('productions_linkedOrder')}</p>
       <p className="text-sm font-semibold text-purple-800">
-        {linkedOrder.customerName ?? 'Walk-in'}
+        {linkedOrder.customerName ?? t('orders_walkIn')}
         {linkedOrder.fulfillmentDate && (
           <span className="font-normal text-purple-600 ml-1">· due {linkedOrder.fulfillmentDate}</span>
         )}
@@ -379,10 +379,10 @@ export default function ProductionFormPage() {
         <>
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              What did you produce?
+              {t('productions_starterTitle')}
             </p>
             <p className="text-xs text-gray-400 mt-0.5">
-              Confirm quantities for each item from this order.
+              {t('productions_starterHint')}
             </p>
           </div>
 
@@ -407,14 +407,14 @@ export default function ProductionFormPage() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900">{row.itemName}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Ordered: {row.quantity}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{t('productions_orderedQty').replace('{qty}', String(row.quantity))}</p>
                   </div>
                 </div>
 
                 {row.enabled && (
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">
-                      Quantity produced
+                      {t('productions_quantityProduced')}
                     </label>
                     <input
                       type="number"
@@ -456,16 +456,15 @@ export default function ProductionFormPage() {
 
       {!orderLoading && !recipesLoading && rows.length > 0 && recipes.length === 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
-          <p className="text-sm font-semibold text-amber-800">No recipes yet</p>
+          <p className="text-sm font-semibold text-amber-800">{t('productions_noRecipesTitle')}</p>
           <p className="text-xs text-amber-700">
-            To log production for this order, you first need to create a recipe for each product.
-            Recipes tell FoundTab which ingredients to use and how much each batch produces.
+            {t('productions_noRecipesDesc')}
           </p>
           <a
             href="/recipes/new"
             className="inline-block text-xs font-medium text-amber-800 underline underline-offset-2"
           >
-            Create a recipe →
+            {t('productions_createRecipeLink')}
           </a>
         </div>
       )}
@@ -473,10 +472,10 @@ export default function ProductionFormPage() {
       {!orderLoading && !recipesLoading && rows.length > 0 && recipes.length > 0 && (
         <>
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            What do you need to make?
+            {t('productions_multiTitle')}
           </p>
           <p className="text-xs text-gray-400 -mt-2">
-            Each item from the order gets its own production run. Tick only what you're starting now.
+            {t('productions_multiHint')}
           </p>
 
           {rows.map((row, idx) => {
@@ -513,7 +512,7 @@ export default function ProductionFormPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900">{row.productName}</p>
                     <p className="text-xs text-gray-500">
-                      You need: <span className="font-medium text-gray-700">{row.requiredQty}</span>
+                      {t('productions_youNeed')}<span className="font-medium text-gray-700">{row.requiredQty}</span>
                     </p>
                   </div>
                   {row.enabled && row.recipeId && row.batchCount && parseFloat(row.batchCount) > 0 && (
@@ -525,8 +524,8 @@ export default function ProductionFormPage() {
                       }`}
                     >
                       {isSufficient
-                        ? `✓ Will make ${willProduce % 1 === 0 ? willProduce : willProduce.toFixed(2)}`
-                        : `⚠ Only ${willProduce % 1 === 0 ? willProduce : willProduce.toFixed(2)} of ${row.requiredQty}`}
+                        ? t('productions_willMake').replace('{n}', String(willProduce % 1 === 0 ? willProduce : willProduce.toFixed(2)))
+                        : t('productions_willMakeShort').replace('{n}', String(willProduce % 1 === 0 ? willProduce : willProduce.toFixed(2))).replace('{required}', String(row.requiredQty))}
                     </span>
                   )}
                 </div>
@@ -536,14 +535,14 @@ export default function ProductionFormPage() {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-gray-500 mb-1">
-                        Recipe to use
+                        {t('productions_recipeToUseLabel')}
                       </label>
                       <select
                         value={row.recipeId}
                         onChange={(e) => updateRowRecipe(idx, e.target.value)}
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
                       >
-                        <option value="">Choose a recipe…</option>
+                        <option value="">{t('productions_selectRecipePlaceholder')}</option>
                         {displayRecipes.map((r) => (
                           <option key={r.id} value={r.id}>
                             {r.name}
@@ -552,14 +551,14 @@ export default function ProductionFormPage() {
                       </select>
                       {availableRecipes.length === 0 && (
                         <p className="text-xs text-amber-600 mt-1">
-                          No recipes specifically for this item — showing all recipes
+                          {t('productions_noSpecificRecipe')}
                         </p>
                       )}
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-gray-500 mb-1">
-                        How many batches?
+                        {t('productions_batchCount')}
                       </label>
                       <div className="flex items-center gap-2">
                         <input
@@ -579,7 +578,7 @@ export default function ProductionFormPage() {
                         />
                         {output && (
                           <span className="text-xs text-gray-500">
-                            × {parseFloat(output.quantityPerBatch)} {output.unit ?? ''} per batch
+                            {t('productions_perBatch').replace('{qty}', String(parseFloat(output.quantityPerBatch))).replace('{unit}', output.unit ?? '')}
                           </span>
                         )}
                       </div>
@@ -628,14 +627,14 @@ export default function ProductionFormPage() {
       ) : (
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="product-name">
-            Product name <span className="text-red-500">*</span>
+            {t('productions_productNameLabel')} <span className="text-red-500">*</span>
           </label>
           <input
             id="product-name"
             type="text"
             value={productName}
             onChange={(e) => setProductName(e.target.value)}
-            placeholder="e.g. Chocolate Cake"
+            placeholder={t('productions_productNamePlaceholder')}
             className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
@@ -693,7 +692,7 @@ export default function ProductionFormPage() {
           disabled={previewLoading}
           className="w-full border border-brand-300 text-brand-600 font-medium py-2.5 rounded-lg text-sm hover:bg-brand-50 transition-colors disabled:opacity-60"
         >
-          {previewLoading ? 'Checking ingredients...' : 'Check if I have enough ingredients →'}
+          {previewLoading ? t('productions_checkingIngredients') : t('productions_checkIngredients')}
         </button>
       )}
 
@@ -702,7 +701,7 @@ export default function ProductionFormPage() {
       {stockConsumeEnabled && preview && (
         <div className="space-y-2">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Ingredient check
+            {t('productions_ingredientCheck')}
           </p>
           {preview.ingredients.map((ing) => (
             <div
@@ -719,8 +718,8 @@ export default function ProductionFormPage() {
                   }`}
                 >
                   {ing.shortfall > 0
-                    ? `Need ${ing.neededBaseUnit.toFixed(2)} — only ${ing.totalAvailableBaseUnit.toFixed(2)} available`
-                    : '✓ Enough'}
+                    ? t('productions_ingredientShortfall').replace('{needed}', ing.neededBaseUnit.toFixed(2)).replace('{available}', ing.totalAvailableBaseUnit.toFixed(2))
+                    : t('productions_ingredientOk')}
                 </span>
               </div>
               {ing.variants.length > 1 && (
@@ -731,7 +730,7 @@ export default function ProductionFormPage() {
                       className="flex justify-between items-center text-xs text-gray-600"
                     >
                       <span>{v.name}</span>
-                      <span>{v.currentStockBaseUnit.toFixed(2)} in stock</span>
+                      <span>{v.currentStockBaseUnit.toFixed(2)} {t('productions_inStock')}</span>
                     </div>
                   ))}
                 </div>
@@ -741,7 +740,7 @@ export default function ProductionFormPage() {
           {!preview.sufficient && (
             <div className="space-y-2">
               <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
-                You can make at most: {preview.maxBatchCount} batches
+                {t('productions_maxBatches').replace('{n}', String(preview.maxBatchCount))}
               </p>
               {preview.maxBatchCount > 0 && (
                 <button
@@ -752,7 +751,7 @@ export default function ProductionFormPage() {
                   }}
                   className="w-full border border-amber-300 text-amber-700 font-medium py-2 rounded-lg text-sm hover:bg-amber-50 transition-colors"
                 >
-                  Make {preview.maxBatchCount} instead
+                  {t('productions_makeLess').replace('{n}', String(preview.maxBatchCount))}
                 </button>
               )}
             </div>
@@ -768,12 +767,12 @@ export default function ProductionFormPage() {
   const noRecipesInMultiMode = isMultiMode && recipes.length === 0 && !recipesLoading
   const submitLabel = isStarterOrderMode
     ? saving
-      ? 'Logging...'
-      : 'Log production'
+      ? t('productions_logging')
+      : t('productions_logProduction')
     : isMultiMode
       ? saving
-        ? 'Creating runs...'
-        : `Start ${enabledCount} production run${enabledCount !== 1 ? 's' : ''}`
+        ? t('productions_creatingRuns')
+        : t('productions_startRuns').replace('{n}', String(enabledCount)) + (enabledCount !== 1 ? 's' : '')
       : saving
         ? t('common_saving')
         : t('productions_add')
