@@ -155,6 +155,7 @@ export default function SalesFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
 
   async function handleSave(fields: Fields, source: 'MANUAL' | 'SCAN') {
     const freshToken = await refreshToken()
@@ -299,11 +300,7 @@ export default function SalesFormPage() {
                   <p className="text-xs text-gray-400">{t('sales_extractingDesc')}</p>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="w-full flex flex-col items-center gap-5 py-10 px-6 hover:bg-gray-50 active:bg-gray-100 transition-colors text-center"
-                >
+                <div className="w-full flex flex-col items-center gap-5 py-10 px-6 text-center">
                   <div className="w-20 h-20 rounded-full bg-brand-50 border-2 border-brand-200 flex items-center justify-center">
                     <svg className="w-9 h-9 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -314,12 +311,26 @@ export default function SalesFormPage() {
                     <p className="text-base font-semibold text-gray-900">{t('sales_takePhoto')}</p>
                     <p className="text-sm text-gray-500 mt-1">{t('sales_takePhotoDesc')}</p>
                   </div>
-                  <span className="bg-brand-500 text-white text-sm font-semibold px-8 py-2.5 rounded-xl w-full">
-                    {t('sales_uploadButton')}
-                  </span>
-                </button>
+                  <div className="flex gap-3 w-full">
+                    <button
+                      type="button"
+                      onClick={() => cameraRef.current?.click()}
+                      className="flex-1 bg-brand-500 text-white text-sm font-semibold py-2.5 rounded-xl"
+                    >
+                      {t('common_camera')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="flex-1 bg-gray-100 text-gray-700 text-sm font-semibold py-2.5 rounded-xl"
+                    >
+                      {t('common_gallery')}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
+            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelect} className="hidden" />
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
           </div>

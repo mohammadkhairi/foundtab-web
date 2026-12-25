@@ -79,6 +79,7 @@ export default function OcrReviewPage() {
   const { canUseFeature, isAccessible } = useFeatureFlags()
   const canTrackMaterials = isAccessible('rawMaterials')
   const fileRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
 
   const [phase, setPhase] = useState<Phase>('upload')
   const [uploading, setUploading] = useState(false)
@@ -636,31 +637,44 @@ export default function OcrReviewPage() {
                 </div>
               </div>
             )}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => { if (e.key === 'Enter') fileRef.current?.click() }}
-              className="bg-white border-2 border-dashed border-brand-300 rounded-2xl p-16 text-center cursor-pointer hover:border-brand-400 transition-colors flex flex-col items-center justify-center min-h-64"
-            >
+            <div className="bg-white border-2 border-dashed border-brand-300 rounded-2xl overflow-hidden">
               {uploading ? (
-                <div className="space-y-2">
-                  <div className="w-10 h-10 rounded-full border-[3px] border-slate-200 border-t-brand-500 animate-spin mx-auto" />
+                <div className="flex flex-col items-center justify-center gap-3 py-16 px-6">
+                  <div className="w-10 h-10 rounded-full border-[3px] border-slate-200 border-t-brand-500 animate-spin" />
                   <p className="text-sm text-gray-500">{t('purchases_extracting')}</p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="w-14 h-14 rounded-full bg-brand-100 flex items-center justify-center mx-auto">
-                    <svg className="w-7 h-7 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                <div className="w-full flex flex-col items-center gap-5 py-10 px-6 text-center">
+                  <div className="w-16 h-16 rounded-full bg-brand-50 border-2 border-brand-200 flex items-center justify-center">
+                    <svg className="w-8 h-8 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                   </div>
-                  <p className="text-sm font-medium text-gray-900">{t('purchases_takePhoto')}</p>
-                  <p className="text-xs text-gray-500">{t('purchases_takePhotoDesc')}</p>
+                  <div>
+                    <p className="text-base font-semibold text-gray-900">{t('purchases_takePhoto')}</p>
+                    <p className="text-sm text-gray-500 mt-1">{t('purchases_takePhotoDesc')}</p>
+                  </div>
+                  <div className="flex gap-3 w-full">
+                    <button
+                      type="button"
+                      onClick={() => cameraRef.current?.click()}
+                      className="flex-1 bg-brand-500 text-white text-sm font-semibold py-2.5 rounded-xl"
+                    >
+                      {t('common_camera')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="flex-1 bg-gray-100 text-gray-700 text-sm font-semibold py-2.5 rounded-xl"
+                    >
+                      {t('common_gallery')}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
+            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelect} className="hidden" />
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
             <button onClick={() => navigate('/purchases/new')} className="w-full text-brand-600 text-sm font-medium py-2">
