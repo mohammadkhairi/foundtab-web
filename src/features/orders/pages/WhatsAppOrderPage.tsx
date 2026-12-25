@@ -15,6 +15,7 @@ type ParsedItem = {
 type ParsedOrder = {
   customerName: string | null
   customerPhone: string | null
+  customerAddress: string | null
   deliveryDate: string | null
   notes: string | null
   items: ParsedItem[]
@@ -48,6 +49,7 @@ export default function WhatsAppOrderPage() {
   // Editable fields
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
+  const [customerAddress, setCustomerAddress] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [notes, setNotes] = useState('')
   const [items, setItems] = useState<EditableItem[]>([])
@@ -79,6 +81,7 @@ export default function WhatsAppOrderPage() {
     setParsed(result)
     setCustomerName(result.customerName?.toUpperCase() ?? '')
     setCustomerPhone(result.customerPhone ?? '')
+    setCustomerAddress(result.customerAddress ?? '')
     setDeliveryDate(result.deliveryDate ?? '')
     setNotes(result.notes ?? '')
     setItems(
@@ -169,6 +172,7 @@ export default function WhatsAppOrderPage() {
         body: JSON.stringify({
           customerName: customerName || undefined,
           customerPhone: customerPhone || undefined,
+          customerAddress: customerAddress || undefined,
           notes: notes || undefined,
           fulfillmentDate: deliveryDate || undefined,
           totalAmount,
@@ -258,6 +262,15 @@ export default function WhatsAppOrderPage() {
                   <input
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs text-gray-500 mb-1">{t('orders_deliveryAddress')}</label>
+                  <input
+                    value={customerAddress}
+                    onChange={(e) => setCustomerAddress(e.target.value)}
+                    placeholder={t('orders_deliveryAddressPlaceholder')}
                     className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
                   />
                 </div>
