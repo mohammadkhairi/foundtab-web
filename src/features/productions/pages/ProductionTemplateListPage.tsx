@@ -107,7 +107,12 @@ export default function ProductionTemplateListPage() {
       {/* Mobile header */}
       <header className="bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 sticky top-0 z-10 md:hidden">
         <div className="flex items-center justify-between">
-          <h1 className="text-base font-semibold text-gray-900">Production Plans</h1>
+          <div className="flex items-center gap-2">
+            <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <h1 className="text-base font-semibold text-gray-900">Production Plans</h1>
+          </div>
           <button
             onClick={() => navigate('/production-templates/new')}
             className="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center"

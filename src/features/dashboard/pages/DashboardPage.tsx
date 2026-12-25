@@ -130,14 +130,16 @@ export default function DashboardPage() {
 
       {/* Shared header — single row: logo · title · tabs · plan badge */}
       <header className="bg-white border-b border-gray-200 px-4 py-2.5 sticky top-0 z-10 md:px-6">
+        {/* Row 1: logo + title + plan badge */}
         <div className="flex items-center gap-3">
           <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1 md:hidden" aria-label="Menu">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
-          <img src="/logo.png" alt="FoundTab" className="h-6 w-auto shrink-0" />
+          <img src="/logo.png" alt="FoundTab" className="h-6 w-auto shrink-0 hidden md:block" />
           <h1 className="text-sm font-semibold text-gray-900 shrink-0 md:text-base">{t('dashboard_title')}</h1>
           <PlanBadge plan={plan} subscriptionEndsAt={subscriptionEndsAt} />
-          <div className="flex gap-1 overflow-x-auto scrollbar-hide flex-1 min-w-0">
+          {/* Desktop: tabs inline */}
+          <div className="hidden md:flex gap-1 overflow-x-auto scrollbar-hide flex-1 min-w-0">
             {([Tab.OVERVIEW, Tab.TARGETS, ...(canUseFeature('dashboard.stock_values') ? [Tab.STOCK, Tab.GOODS] : [])] as Tab[]).map((tabKey) => (
               <button
                 key={tabKey}
@@ -146,16 +148,11 @@ export default function DashboardPage() {
                   tab === tabKey ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
                 }`}
               >
-                {tabKey === Tab.OVERVIEW
-                  ? t('dashboard_overview')
-                  : tabKey === Tab.TARGETS
-                  ? t('dashboard_tabTargets')
-                  : tabKey === Tab.STOCK
-                  ? t('dashboard_stock')
-                  : t('dashboard_finishedGoods')}
+                {tabKey === Tab.OVERVIEW ? t('dashboard_overview') : tabKey === Tab.TARGETS ? t('dashboard_tabTargets') : tabKey === Tab.STOCK ? t('dashboard_stock') : t('dashboard_finishedGoods')}
               </button>
             ))}
           </div>
+          <div className="flex-1 md:hidden" />
           {lowStockCount > 0 && (
             <button
               onClick={() => setTab(Tab.STOCK)}
@@ -168,6 +165,20 @@ export default function DashboardPage() {
               <span className="md:hidden">{lowStockCount}</span>
             </button>
           )}
+        </div>
+        {/* Row 2: mobile-only tabs */}
+        <div className="flex gap-1 overflow-x-auto scrollbar-hide mt-2 md:hidden -mx-1">
+          {([Tab.OVERVIEW, Tab.TARGETS, ...(canUseFeature('dashboard.stock_values') ? [Tab.STOCK, Tab.GOODS] : [])] as Tab[]).map((tabKey) => (
+            <button
+              key={tabKey}
+              onClick={() => setTab(tabKey)}
+              className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
+                tab === tabKey ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {tabKey === Tab.OVERVIEW ? t('dashboard_overview') : tabKey === Tab.TARGETS ? t('dashboard_tabTargets') : tabKey === Tab.STOCK ? t('dashboard_stock') : t('dashboard_finishedGoods')}
+            </button>
+          ))}
         </div>
       </header>
 

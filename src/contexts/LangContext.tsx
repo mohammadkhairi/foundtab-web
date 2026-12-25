@@ -13,7 +13,8 @@ const LangContext = createContext<LangContextValue>({ lang: 'en', setLang: () =>
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const stored = localStorage.getItem(LANG_KEY)
-    return stored === 'ms' ? 'ms' : 'en'
+    if (stored === 'ms' || stored === 'zh' || stored === 'ta') return stored
+    return 'en'
   })
 
   useEffect(() => {

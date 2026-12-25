@@ -5,6 +5,7 @@ import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import { env } from '../../../config/env'
+import { useT } from '../../../hooks/useT'
 
 type Invoice = {
   id: string
@@ -32,10 +33,10 @@ type OrgProfile = {
   nextRenewalAt: string | null
 }
 
-const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
-  PENDING: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'Pending' },
-  PAID:    { bg: 'bg-green-100', text: 'text-green-700', label: 'Paid' },
-  VOID:    { bg: 'bg-gray-100',  text: 'text-gray-500',  label: 'Void' },
+const STATUS_STYLES: Record<string, { bg: string; text: string; labelKey: string }> = {
+  PENDING: { bg: 'bg-amber-100', text: 'text-amber-700', labelKey: 'billing_statusPending' },
+  PAID:    { bg: 'bg-green-100', text: 'text-green-700', labelKey: 'billing_statusPaid' },
+  VOID:    { bg: 'bg-gray-100',  text: 'text-gray-500',  labelKey: 'billing_statusVoid' },
 }
 
 const PLAN_LABELS: Record<string, string> = {
@@ -55,6 +56,7 @@ function fmt(iso: string | null): string {
 export default function InvoiceListPage() {
   const { token } = useAuth()
   const { plan, subscriptionEndsAt } = useFeatureFlags()
+  const t = useT()
 
   const { data: orgProfile } = useQuery({
     queryKey: ['org-profile'],
@@ -90,19 +92,28 @@ export default function InvoiceListPage() {
   const nextRenewal = orgProfile?.nextRenewalAt ?? null
 
   return (
+    <div className="min-h-screen bg-brand-50 pb-20 md:pb-6">
+      <header className="bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 sticky top-0 z-10 md:hidden">
+        <div className="flex items-center gap-2">
+          <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <h1 className="text-base font-semibold text-gray-900">{t('billing_title')}</h1>
+        </div>
+      </header>
     <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-5">
-      <h1 className="text-xl font-bold text-gray-900">Billing</h1>
+      <h1 className="hidden md:block text-xl font-bold text-gray-900">{t('billing_title')}</h1>
 
       {/* Subscription summary */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Current plan</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">{t('billing_currentPlan')}</p>
             <div className="flex items-center gap-2">
               <span className="text-lg font-bold text-gray-900">{PLAN_LABELS[plan] ?? plan}</span>
               {billingCycle && (
                 <span className="text-xs font-medium bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
-                  {billingCycle === 'MONTHLY' ? 'Monthly' : 'Yearly'}
+                  {billingCycle === 'MONTHLY' ? t('billing_everyMonth') : t('billing_everyYear')}
                 </span>
               )}
             </div>
@@ -110,14 +121,14 @@ export default function InvoiceListPage() {
           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
             isTrial ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
           }`}>
-            {isTrial ? 'Trial' : 'Active'}
+            {isTrial ? t('billing_planTrialBadge') : t('billing_planActive')}
           </span>
         </div>
 
         <div className="border-t border-gray-100 pt-4 grid grid-cols-2 gap-4">
           {isTrial ? (
             <div>
-              <p className="text-xs text-gray-400 mb-0.5">Trial ends</p>
+              <p className="text-xs text-gray-400 mb-0.5">{t('billing_trialEnds')}</p>
               <p className={`text-sm font-semibold ${
                 subscriptionEndsAt && new Date(subscriptionEndsAt) < new Date(Date.now() + 3 * 86400000)
                   ? 'text-red-600' : 'text-gray-900'
@@ -127,7 +138,7 @@ export default function InvoiceListPage() {
             </div>
           ) : (
             <div>
-              <p className="text-xs text-gray-400 mb-0.5">Next renewal</p>
+              <p className="text-xs text-gray-400 mb-0.5">{t('billing_nextRenewal')}</p>
               <p className="text-sm font-semibold text-gray-900">
                 {nextRenewal ? fmt(nextRenewal) : '—'}
               </p>
@@ -136,9 +147,9 @@ export default function InvoiceListPage() {
 
           {billingCycle && !isTrial && (
             <div>
-              <p className="text-xs text-gray-400 mb-0.5">Billing cycle</p>
+              <p className="text-xs text-gray-400 mb-0.5">{t('billing_billingCycle')}</p>
               <p className="text-sm font-semibold text-gray-900">
-                {billingCycle === 'MONTHLY' ? 'Every month' : 'Every year'}
+                {billingCycle === 'MONTHLY' ? t('billing_everyMonth') : t('billing_everyYear')}
               </p>
             </div>
           )}
@@ -146,36 +157,36 @@ export default function InvoiceListPage() {
 
         {isTrial && (
           <div className="bg-brand-50 border border-brand-200 rounded-xl px-4 py-3">
-            <p className="text-sm text-brand-800 font-medium">Upgrade to keep access after your trial</p>
-            <p className="text-xs text-brand-600 mt-0.5">Contact us to subscribe to a paid plan.</p>
+            <p className="text-sm text-brand-800 font-medium">{t('billing_upgradeNote')}</p>
+            <p className="text-xs text-brand-600 mt-0.5">{t('billing_upgradeDesc')}</p>
           </div>
         )}
 
         {!isTrial && !nextRenewal && (
           <p className="text-xs text-gray-400">
-            Renewal date will appear here after your first invoice is generated.
+            {t('billing_noRenewalNote')}
           </p>
         )}
       </div>
 
       {/* Invoice history */}
       <div>
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Invoice history</h2>
+        <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('billing_invoiceHistory')}</h2>
 
         {!invoices || invoices.length === 0 ? (
           <div className="bg-white rounded-2xl border border-gray-200 py-12 text-center">
-            <p className="text-sm text-gray-400">No invoices yet.</p>
-            <p className="text-xs text-gray-400 mt-1">Invoices are generated when your subscription renews.</p>
+            <p className="text-sm text-gray-400">{t('common_noInvoices')}</p>
+            <p className="text-xs text-gray-400 mt-1">{t('common_invoicesGenerated')}</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Invoice</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Amount</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Due</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('billing_invoiceNo')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('billing_amount')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('billing_status')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('billing_due')}</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -196,10 +207,10 @@ export default function InvoiceListPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>
-                          {s.label}
+                          {t(s.labelKey as Parameters<typeof t>[0])}
                         </span>
                         {inv.paidAt && (
-                          <p className="text-xs text-gray-400 mt-0.5">Paid {fmt(inv.paidAt)}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{t('billing_paidOn')} {fmt(inv.paidAt)}</p>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-500">{fmt(inv.dueDate)}</td>
@@ -208,7 +219,7 @@ export default function InvoiceListPage() {
                           onClick={() => void downloadPdf(inv)}
                           className="text-xs font-medium text-brand-600 hover:text-brand-800 border border-brand-200 rounded-lg px-2.5 py-1 hover:bg-brand-50 transition-colors"
                         >
-                          PDF ↓
+                          {t('billing_pdfDownload')}
                         </button>
                       </td>
                     </tr>
@@ -219,6 +230,7 @@ export default function InvoiceListPage() {
           </div>
         )}
       </div>
+    </div>
     </div>
   )
 }

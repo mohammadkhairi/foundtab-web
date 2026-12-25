@@ -129,7 +129,7 @@ export default function PurchaseListPage() {
                 : 'bg-white border border-gray-200 text-gray-600 hover:border-brand-300'
             }`}
           >
-            {s === 'all' ? 'All' : 'Submitted'}
+            {s === 'all' ? t('common_all') : t('purchases_submitted')}
           </button>
         ))}
       </div>
@@ -164,14 +164,14 @@ export default function PurchaseListPage() {
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                           <p className="text-xs text-gray-400">{formatDate(purchase.receiptDate)}</p>
                           {purchase.itemCount !== undefined && (
-                            <p className="text-xs text-gray-400">{purchase.itemCount} item{purchase.itemCount !== 1 ? 's' : ''}</p>
+                            <p className="text-xs text-gray-400">{purchase.itemCount} {t('common_items')}</p>
                           )}
                           <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
                             purchase.status === 'SUBMITTED'
                               ? 'bg-green-50 text-green-700'
                               : 'bg-amber-50 text-amber-700'
                           }`}>
-                            {purchase.status === 'SUBMITTED' ? 'Submitted' : 'Draft'}
+                            {purchase.status === 'SUBMITTED' ? t('purchases_statusSubmitted') : t('purchases_statusDraft')}
                           </span>
                         </div>
                       </div>
@@ -235,7 +235,7 @@ export default function PurchaseListPage() {
                             ? 'bg-green-50 text-green-700'
                             : 'bg-amber-50 text-amber-700'
                         }`}>
-                          {purchase.status === 'SUBMITTED' ? 'Submitted' : 'Draft'}
+                          {purchase.status === 'SUBMITTED' ? t('purchases_statusSubmitted') : t('purchases_statusDraft')}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">

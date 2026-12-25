@@ -23,10 +23,17 @@ function LangStep({ onNext }: { onNext: () => void }) {
   const { lang, setLang } = useLang()
   const t = useT()
 
-  function choose(l: 'en' | 'ms') {
+  function choose(l: 'en' | 'ms' | 'zh' | 'ta') {
     setLang(l)
     onNext()
   }
+
+  const LANG_OPTIONS = [
+    { code: 'en' as const, flag: '🇬🇧', name: 'English', sub: 'English' },
+    { code: 'ms' as const, flag: '🇲🇾', name: 'Bahasa Melayu', sub: 'Malay' },
+    { code: 'zh' as const, flag: '🇨🇳', name: '中文', sub: 'Chinese' },
+    { code: 'ta' as const, flag: '🇮🇳', name: 'தமிழ்', sub: 'Tamil' },
+  ]
 
   return (
     <div className="px-4 py-8 max-w-sm mx-auto">
@@ -41,41 +48,26 @@ function LangStep({ onNext }: { onNext: () => void }) {
       </div>
 
       <div className="space-y-3">
-        <button
-          onClick={() => choose('en')}
-          className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all ${
-            lang === 'en' ? 'border-brand-500 bg-brand-50' : 'border-gray-200 bg-white'
-          }`}
-        >
-          <span className="text-2xl">🇬🇧</span>
-          <div className="text-left">
-            <p className={`text-sm font-semibold ${lang === 'en' ? 'text-brand-700' : 'text-gray-900'}`}>English</p>
-            <p className="text-xs text-gray-400">English</p>
-          </div>
-          {lang === 'en' && (
-            <svg className="w-5 h-5 text-brand-500 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-            </svg>
-          )}
-        </button>
-
-        <button
-          onClick={() => choose('ms')}
-          className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all ${
-            lang === 'ms' ? 'border-brand-500 bg-brand-50' : 'border-gray-200 bg-white'
-          }`}
-        >
-          <span className="text-2xl">🇲🇾</span>
-          <div className="text-left">
-            <p className={`text-sm font-semibold ${lang === 'ms' ? 'text-brand-700' : 'text-gray-900'}`}>Bahasa Melayu</p>
-            <p className="text-xs text-gray-400">Malay</p>
-          </div>
-          {lang === 'ms' && (
-            <svg className="w-5 h-5 text-brand-500 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-            </svg>
-          )}
-        </button>
+        {LANG_OPTIONS.map((opt) => (
+          <button
+            key={opt.code}
+            onClick={() => choose(opt.code)}
+            className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all ${
+              lang === opt.code ? 'border-brand-500 bg-brand-50' : 'border-gray-200 bg-white'
+            }`}
+          >
+            <span className="text-2xl">{opt.flag}</span>
+            <div className="text-left">
+              <p className={`text-sm font-semibold ${lang === opt.code ? 'text-brand-700' : 'text-gray-900'}`}>{opt.name}</p>
+              <p className="text-xs text-gray-400">{opt.sub}</p>
+            </div>
+            {lang === opt.code && (
+              <svg className="w-5 h-5 text-brand-500 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+            )}
+          </button>
+        ))}
       </div>
     </div>
   )
