@@ -257,7 +257,7 @@ export default function ProductionQueuePage() {
 
         {!isLoading && !isError && !hasData && (
           <div className="text-center py-16 text-gray-400">
-            <p className="text-sm">No active orders for {date}</p>
+            <p className="text-sm">No production plan for {date}</p>
           </div>
         )}
 
