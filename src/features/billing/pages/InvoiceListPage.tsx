@@ -28,6 +28,8 @@ type OrgProfile = {
   billingCycle: 'MONTHLY' | 'YEARLY' | null
   trialEndsAt: string | null
   status: string
+  createdAt: string
+  nextRenewalAt: string | null
 }
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
@@ -49,16 +51,6 @@ function fmt(iso: string | null): string {
   return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function nextRenewalDate(invoices: Invoice[], billingCycle: 'MONTHLY' | 'YEARLY' | null): string | null {
-  const paid = invoices.filter((inv) => inv.status === 'PAID' && inv.periodEnd)
-  if (!paid.length) return null
-  paid.sort((a, b) => new Date(b.periodEnd!).getTime() - new Date(a.periodEnd!).getTime())
-  const latestEnd = paid[0].periodEnd!
-  const d = new Date(latestEnd)
-  if (billingCycle === 'YEARLY') d.setFullYear(d.getFullYear() + 1)
-  else d.setMonth(d.getMonth() + 1)
-  return d.toISOString()
-}
 
 export default function InvoiceListPage() {
   const { token } = useAuth()
@@ -95,7 +87,7 @@ export default function InvoiceListPage() {
 
   const billingCycle = orgProfile?.billingCycle ?? null
   const isTrial = plan === 'TRIAL'
-  const nextRenewal = invoices ? nextRenewalDate(invoices, billingCycle) : null
+  const nextRenewal = orgProfile?.nextRenewalAt ?? null
 
   return (
     <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-5">

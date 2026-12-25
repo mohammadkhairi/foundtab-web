@@ -3,12 +3,14 @@ import { useAuth } from '../../../hooks/useAuth'
 import { usePushSubscription } from '../../notifications/hooks/usePushSubscription'
 import { useT } from '../../../hooks/useT'
 import { useLang } from '../../../contexts/LangContext'
+import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
 export default function NotificationSettingsPage() {
   const navigate = useNavigate()
   const { token } = useAuth()
   const t = useT()
   const { lang, setLang } = useLang()
+  const { canUseFeature } = useFeatureFlags()
   const { state, subscribe } = usePushSubscription({ token })
 
   const isSubscribed = state === 'subscribed'
@@ -121,7 +123,7 @@ export default function NotificationSettingsPage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('settings_notifTypes')}</p>
           {[
-            { label: t('settings_lowStockAlert'), description: t('settings_lowStockAlertDesc') },
+            ...(canUseFeature('rawMaterials.low_stock_alerts') ? [{ label: t('settings_lowStockAlert'), description: t('settings_lowStockAlertDesc') }] : []),
             { label: t('settings_newOrder'), description: t('settings_newOrderDesc') },
             { label: t('settings_weeklyReport'), description: t('settings_weeklyReportDesc') },
           ].map((item) => (
