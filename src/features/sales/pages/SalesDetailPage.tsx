@@ -229,7 +229,7 @@ export default function SalesDetailPage() {
             {confirmDelete && (
               <ConfirmDialog
                 title={t('sales_deleteConfirm')}
-                description="This record will be permanently deleted and cannot be recovered."
+                description={t('sales_deleteDesc')}
                 confirmLabel={t('sales_deleteButton')}
                 variant="danger"
                 onConfirm={() => void handleDelete()}

@@ -146,7 +146,7 @@ export default function ProductionTemplateListPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search plans…"
+              placeholder={t('productionTemplates_searchPlaceholder')}
               className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
@@ -169,7 +169,7 @@ export default function ProductionTemplateListPage() {
 
         {runResult && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm text-emerald-700 flex items-center justify-between">
-            <span>✓ Ran <strong>{runResult.templateName}</strong> — {runResult.count} production{runResult.count !== 1 ? 's' : ''} completed</span>
+            <span>{t('productionTemplates_runSuccess').replace('{name}', runResult.templateName).replace('{count}', String(runResult.count))}</span>
             <button onClick={() => setRunResult(null)} className="text-emerald-400 hover:text-emerald-600">✕</button>
           </div>
         )}
@@ -190,8 +190,8 @@ export default function ProductionTemplateListPage() {
 
         {!isError && !isLoading && !templates?.length && isFiltered && (
           <div className="text-center py-10 text-gray-400 text-sm">
-            No plans match your search.
-            <button onClick={() => { setSearch(''); setScheduleFilter('all') }} className="ml-1 text-brand-500 underline">Clear filters</button>
+            {t('productionTemplates_noMatch')}
+            <button onClick={() => { setSearch(''); setScheduleFilter('all') }} className="ml-1 text-brand-500 underline">{t('common_clearFilters')}</button>
           </div>
         )}
 
@@ -212,7 +212,7 @@ export default function ProductionTemplateListPage() {
                 </div>
                 {tmpl.notes && <p className="text-xs text-gray-400 mt-0.5">{tmpl.notes}</p>}
                 <p className="text-xs text-gray-400 mt-1.5">
-                  {tmpl.items.length} recipe{tmpl.items.length !== 1 ? 's' : ''}
+                  {t('productionTemplates_recipeCount').replace('{n}', String(tmpl.items.length))}
                 </p>
               </div>
               <div className="flex gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>

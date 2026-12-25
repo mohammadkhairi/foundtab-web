@@ -99,7 +99,7 @@ export default function SalesListPage() {
       {/* Filter chips */}
       <div className="flex gap-2 px-4 pt-3 pb-1 overflow-x-auto scrollbar-hide md:px-6">
         {([0, -1, null] as const).map((offset) => {
-          const label = offset === 0 ? 'This month' : offset === -1 ? 'Last month' : 'All'
+          const label = offset === 0 ? t('sales_filterThisMonth') : offset === -1 ? t('sales_filterLastMonth') : t('common_all')
           const isActive = monthOffset === offset
           return (
             <button
@@ -189,7 +189,7 @@ export default function SalesListPage() {
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('sales_netSales')}</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('sales_cashAmount')}</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('sales_cardAmount')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('sales_colStatus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">

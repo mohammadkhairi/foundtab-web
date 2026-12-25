@@ -190,7 +190,7 @@ export default function DesktopSidebar() {
     {
       label: t('nav_production'),
       items: [
-        { path: '/production', label: 'Production', icon: <PlayCircleIcon />, moduleKey: 'productions' },
+        { path: '/production', label: t('nav_production'), icon: <PlayCircleIcon />, moduleKey: 'productions' },
         { path: '/recipes', label: t('nav_recipes'), icon: <BeakerIcon />, moduleKey: 'recipes', requiresProductRecords: true },
         { path: '/production-templates', label: t('nav_productionTemplates'), icon: <TemplateIcon />, moduleKey: 'productions', requiresProductRecords: true },
         { path: '/productions', label: t('nav_productionLog'), icon: <HistoryIcon />, moduleKey: 'productions', requiresProductRecords: true },
@@ -208,7 +208,7 @@ export default function DesktopSidebar() {
     {
       label: t('nav_other'),
       items: [
-        { path: '/billing', label: 'Billing', icon: <ReceiptIcon /> },
+        { path: '/billing', label: t('nav_billing'), icon: <ReceiptIcon /> },
         { path: '/export', label: t('nav_export'), icon: <ChartIcon /> },
         { path: '/settings/notifications', label: t('nav_settings'), icon: <CogIcon /> },
       ],
@@ -290,7 +290,7 @@ export default function DesktopSidebar() {
             className="flex items-center justify-center gap-2 mx-3 py-2 w-[calc(100%-1.5rem)] rounded-lg text-sm font-semibold bg-white text-gray-900 hover:bg-gray-100 transition-colors"
           >
             <DownloadIcon />
-            Download app
+            {t('nav_downloadApp')}
           </button>
         )}
         <button

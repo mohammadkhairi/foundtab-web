@@ -84,7 +84,7 @@ export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { token, refreshToken } = useAuth()
   const t = useT()
-  const { formatDateTime } = useFormatDate()
+  const { formatDateTime, formatDate } = useFormatDate()
   const queryClient = useQueryClient()
   const { canUseFeature } = useFeatureFlags()
   const [statusError, setStatusError] = useState<string | null>(null)
@@ -248,7 +248,7 @@ export default function OrderDetailPage() {
   const cancelModal = showCancelModal ? (
     <ConfirmDialog
       title={t('orders_cancelConfirm')}
-      description="The order will be marked cancelled. If it was already delivered, your stock will be restored automatically."
+      description={t('orders_cancelDesc')}
       confirmLabel={t('orders_cancelButton')}
       variant="danger"
       onConfirm={() => void cancelOrder()}
@@ -260,7 +260,7 @@ export default function OrderDetailPage() {
   const statusModal = showStatusModal && pendingStatus ? (
     <ConfirmDialog
       title={NEXT_LABELS[order?.status ?? ''] ?? t('orders_statusUpdate')}
-      description={`Update order status to ${STATUS_LABELS[pendingStatus] ?? pendingStatus}?`}
+      description={t('orders_statusUpdateDesc').replace('{status}', STATUS_LABELS[pendingStatus] ?? pendingStatus)}
       confirmLabel={t('common_confirm')}
       variant="default"
       onConfirm={() => { setShowStatusModal(false); void updateStatus(pendingStatus) }}
@@ -273,18 +273,18 @@ export default function OrderDetailPage() {
     <div className="rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-purple-700">Items need to be made first</p>
+          <p className="text-sm font-semibold text-purple-700">{t('orders_produceBannerTitle')}</p>
           <p className="text-xs text-purple-600 mt-0.5">
             {order.fulfillmentDate
-              ? `Due date: ${order.fulfillmentDate}`
-              : 'Run a production before marking this order as delivered'}
+              ? t('orders_produceBannerDueDate').replace('{date}', formatDate(order.fulfillmentDate))
+              : t('orders_produceBannerHint')}
           </p>
         </div>
         <button
           onClick={() => navigate(`/productions/new?fromOrderId=${order.id}`)}
           className="shrink-0 text-xs font-semibold bg-purple-600 text-white px-3 py-1.5 rounded-lg hover:bg-purple-700 transition-colors"
         >
-          + Make items
+          {t('orders_makeItems')}
         </button>
       </div>
 
@@ -295,14 +295,14 @@ export default function OrderDetailPage() {
         }`}>
           <p className={`text-xs font-semibold ${stockCheck.sufficient ? 'text-emerald-700' : 'text-amber-700'}`}>
             {stockCheck.sufficient
-              ? '✓ Enough stock to deliver this order'
-              : '⚠ Not enough stock yet — production may still be needed'}
+              ? t('orders_stockSufficient')
+              : t('orders_stockInsufficient')}
           </p>
           {!stockCheck.sufficient && (
             <ul className="space-y-0.5 mt-1">
               {stockCheck.items.filter((i) => !i.sufficient).map((item) => (
                 <li key={item.productId} className="text-xs text-amber-700">
-                  {item.productName}: need {item.needed}, have {item.available.toFixed(2)}
+                  {t('orders_stockShortfall').replace('{name}', item.productName).replace('{needed}', String(item.needed)).replace('{available}', item.available.toFixed(2))}
                 </li>
               ))}
             </ul>
@@ -312,7 +312,7 @@ export default function OrderDetailPage() {
 
       {linkedProductions.length > 0 && (
         <div className="space-y-1 pt-1 border-t border-purple-100">
-          <p className="text-xs font-semibold text-purple-500 uppercase tracking-wide">Production runs</p>
+          <p className="text-xs font-semibold text-purple-500 uppercase tracking-wide">{t('orders_productionRunsHeader')}</p>
           {linkedProductions.map((p) => (
             <div
               key={p.id}
@@ -327,7 +327,7 @@ export default function OrderDetailPage() {
                 p.status === 'PLANNED' ? 'bg-amber-100 text-amber-700' :
                 'bg-gray-100 text-gray-500'
               }`}>
-                {p.status === 'COMPLETED' ? 'Done' : p.status === 'PLANNED' ? 'In queue' : p.status}
+                {p.status === 'COMPLETED' ? t('productions_statusDone') : p.status === 'PLANNED' ? t('productions_statusInQueue') : p.status}
               </span>
             </div>
           ))}
@@ -347,7 +347,7 @@ export default function OrderDetailPage() {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
-        Export CSV
+        {t('orders_exportCsv')}
       </button>
       <button
         onClick={copyLalamove}
@@ -356,7 +356,7 @@ export default function OrderDetailPage() {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
         </svg>
-        {copyDone ? 'Copied!' : 'Copy Lalamove'}
+        {copyDone ? t('orders_copyLalamoveDone') : t('orders_copyLalamove')}
       </button>
       <button
         onClick={handlePrint}
@@ -365,7 +365,7 @@ export default function OrderDetailPage() {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
         </svg>
-        Print Receipt
+        {t('orders_printReceipt')}
       </button>
     </div>
   )
@@ -381,7 +381,7 @@ export default function OrderDetailPage() {
             disabled={isPending}
             className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
           >
-            {isPending ? t('orders_updating') : 'Mark as Paid'}
+            {isPending ? t('orders_updating') : t('orders_markAsPaid')}
           </button>
         ) : (
           <button
@@ -396,8 +396,8 @@ export default function OrderDetailPage() {
       {order.status === 'READY' && nextStatus === 'DELIVERED' && canDeductStock && (
         <p className="text-xs text-center text-gray-400">
           {order.fulfillmentType === 'PRODUCE'
-            ? 'Delivering will deduct the produced items from your stock.'
-            : 'Delivering will deduct these items from your stock.'}
+            ? t('orders_deliverDeductProduce')
+            : t('orders_deliverDeductStock')}
         </p>
       )}
       <button
@@ -427,7 +427,7 @@ export default function OrderDetailPage() {
           <div className="flex items-center gap-2">
             {isProduceOrder && (
               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
-                Produce
+                {t('orders_fulfillmentProduce')}
               </span>
             )}
             <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColorClass}`}>
@@ -443,14 +443,14 @@ export default function OrderDetailPage() {
 
         {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-card px-4 py-3">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Order progress</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{t('orders_progressLabel')}</p>
             <div className="flex items-center gap-1">
               {(['PENDING', 'CONFIRMED', 'PROCESSING', 'READY'] as const).map((s, i) => {
                 const labels: Record<string, string> = {
-                  PENDING: 'Received',
-                  CONFIRMED: 'Confirmed',
-                  PROCESSING: 'Preparing',
-                  READY: 'Ready',
+                  PENDING: t('orders_stepReceived'),
+                  CONFIRMED: t('orders_stepConfirmed'),
+                  PROCESSING: t('orders_stepPreparing'),
+                  READY: t('orders_stepReady'),
                 }
                 const statuses = ['PENDING', 'CONFIRMED', 'PROCESSING', 'READY', 'DELIVERED']
                 const currentIdx = statuses.indexOf(order.status)
@@ -489,7 +489,7 @@ export default function OrderDetailPage() {
           {(order.covers || order.fulfillmentDate) && (
             <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-3 text-xs text-gray-500">
               {order.covers && <span>{order.covers} customer{order.covers !== 1 ? 's' : ''}</span>}
-              {order.fulfillmentDate && <span className="text-blue-600">Due: {order.fulfillmentDate}</span>}
+              {order.fulfillmentDate && <span className="text-blue-600">{t('orders_dueDate').replace('{date}', formatDate(order.fulfillmentDate))}</span>}
             </div>
           )}
         </div>
@@ -565,14 +565,14 @@ export default function OrderDetailPage() {
         {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
           <div className="px-6 pt-5">
             <div className="bg-gray-50 rounded-xl border border-gray-100 px-5 py-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Order progress</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t('orders_progressLabel')}</p>
               <div className="flex items-center">
                 {(['PENDING', 'CONFIRMED', 'PROCESSING', 'READY'] as const).map((s, i) => {
                   const labels: Record<string, string> = {
-                    PENDING: 'Received',
-                    CONFIRMED: 'Confirmed',
-                    PROCESSING: 'Preparing',
-                    READY: 'Ready to deliver',
+                    PENDING: t('orders_stepReceived'),
+                    CONFIRMED: t('orders_stepConfirmed'),
+                    PROCESSING: t('orders_stepPreparing'),
+                    READY: t('orders_stepReadyToDeliver'),
                   }
                   const statuses = ['PENDING', 'CONFIRMED', 'PROCESSING', 'READY', 'DELIVERED']
                   const currentIdx = statuses.indexOf(order.status)
@@ -611,7 +611,7 @@ export default function OrderDetailPage() {
           {(order.covers || order.fulfillmentDate) && (
             <div className="mt-2 flex gap-4 text-xs text-gray-400">
               {order.covers && <span>{order.covers} customer{order.covers !== 1 ? 's' : ''}</span>}
-              {order.fulfillmentDate && <span className="text-blue-600">Due: {order.fulfillmentDate}</span>}
+              {order.fulfillmentDate && <span className="text-blue-600">{t('orders_dueDate').replace('{date}', formatDate(order.fulfillmentDate))}</span>}
             </div>
           )}
         </div>
@@ -697,29 +697,29 @@ export default function OrderDetailPage() {
       {/* Print-only receipt — hidden on screen, shown when window.print() is called */}
       <div className="hidden print:block p-8 text-sm font-sans max-w-sm mx-auto">
         <div className="text-center mb-5 space-y-0.5">
-          <p className="text-xl font-bold text-gray-900">{orgProfile?.name ?? 'Receipt'}</p>
+          <p className="text-xl font-bold text-gray-900">{orgProfile?.name ?? t('orders_receiptFallbackTitle')}</p>
           {orgProfile?.address && <p className="text-xs text-gray-600">{orgProfile.address}</p>}
           {orgProfile?.contactNumber && <p className="text-xs text-gray-600">{orgProfile.contactNumber}</p>}
         </div>
 
         <div className="border-t border-b border-gray-900 py-2.5 mb-4 space-y-1 text-xs">
           <div className="flex justify-between">
-            <span className="text-gray-500">Order</span>
+            <span className="text-gray-500">{t('orders_printLabelOrder')}</span>
             <span className="font-mono font-semibold">#{order.id.slice(0, 8).toUpperCase()}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">Customer</span>
+            <span className="text-gray-500">{t('orders_printLabelCustomer')}</span>
             <span className="font-medium">{order.customerName ?? '—'}</span>
           </div>
           {order.customerPhone && (
             <div className="flex justify-between">
-              <span className="text-gray-500">Phone</span>
+              <span className="text-gray-500">{t('orders_printLabelPhone')}</span>
               <span>{order.customerPhone}</span>
             </div>
           )}
           {order.fulfillmentDate && (
             <div className="flex justify-between">
-              <span className="text-gray-500">Date</span>
+              <span className="text-gray-500">{t('orders_printLabelDate')}</span>
               <span>{order.fulfillmentDate}</span>
             </div>
           )}
@@ -737,7 +737,7 @@ export default function OrderDetailPage() {
         <div className="border-t border-gray-900 pt-3 space-y-1 text-xs">
           {totalNum !== null && (
             <div className="flex justify-between font-bold text-sm">
-              <span>TOTAL</span>
+              <span>{t('orders_printLabelTotal')}</span>
               <span className="tabular-nums">RM {totalNum.toFixed(2)}</span>
             </div>
           )}
@@ -760,11 +760,11 @@ export default function OrderDetailPage() {
 
         {order.notes && (
           <div className="mt-4 border-t border-gray-200 pt-3 text-xs text-gray-500">
-            <span className="font-semibold">Note: </span>{order.notes}
+            <span className="font-semibold">{t('orders_printNotePrefix')}</span>{order.notes}
           </div>
         )}
 
-        <p className="text-center text-xs text-gray-400 mt-6">Thank you!</p>
+        <p className="text-center text-xs text-gray-400 mt-6">{t('orders_printThankYou')}</p>
       </div>
     </div>
   )

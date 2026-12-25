@@ -71,7 +71,7 @@ export default function OrderListPage() {
     { value: 'DELIVERED', label: t('orders_delivered'), count: counts?.sold },
     { value: 'all', label: t('orders_filterAll'), count: counts?.all },
     ...(canUseFeature('sales.future_orders')
-      ? [{ value: 'future', label: 'Future', count: undefined }]
+      ? [{ value: 'future', label: t('orders_filterFuture'), count: undefined }]
       : []),
   ]
 
@@ -104,7 +104,7 @@ export default function OrderListPage() {
         disabled={releasing}
         className="text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-50 px-3 py-1.5 rounded-lg transition-colors"
       >
-        {releasing ? '...' : 'Release other device'}
+        {releasing ? t('common_loading') : t('auth_releaseDevice')}
       </button>
     </div>
   )
@@ -253,21 +253,21 @@ export default function OrderListPage() {
                           <p className="text-xs text-gray-400">{formatDate(order.createdAt)}</p>
                         </div>
                         {order.fulfillmentDate && (
-                          <p className="text-xs text-blue-600 mt-0.5">Due: {order.fulfillmentDate}</p>
+                          <p className="text-xs text-blue-600 mt-0.5">{t('orders_dueDate').replace('{date}', formatDate(order.fulfillmentDate))}</p>
                         )}
                         {order.fulfillmentType === 'PRODUCE' && order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
                           <button
                             onClick={(e) => { e.stopPropagation(); navigate(`/productions/new?fromOrderId=${order.id}`) }}
                             className="text-xs font-semibold text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full mt-0.5 hover:bg-purple-100 transition-colors"
                           >
-                            + Make items
+                            {t('orders_makeItems')}
                           </button>
                         )}
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <div className="flex items-center gap-1">
                           {order.fulfillmentType === 'PRODUCE' && (
-                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Produce</span>
+                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">{t('orders_fulfillmentProduce')}</span>
                           )}
                           <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'}`}>
                             {STATUS_LABELS[order.status] ?? order.status}
@@ -309,10 +309,10 @@ export default function OrderListPage() {
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('orders_customer')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
-                    <th className="text-center px-4 py-3 font-medium text-gray-500">Items</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('orders_colStatus')}</th>
+                    <th className="text-center px-4 py-3 font-medium text-gray-500">{t('orders_colItems')}</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('orders_totalAmount')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Date</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('orders_colDate')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -333,13 +333,13 @@ export default function OrderListPage() {
                           <p className="text-xs text-gray-400">{order.customerPhone}</p>
                         )}
                         {order.fulfillmentDate && (
-                          <p className="text-xs text-blue-600">Due: {order.fulfillmentDate}</p>
+                          <p className="text-xs text-blue-600">{t('orders_dueDate').replace('{date}', formatDate(order.fulfillmentDate))}</p>
                         )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {order.fulfillmentType === 'PRODUCE' && (
-                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Produce</span>
+                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">{t('orders_fulfillmentProduce')}</span>
                           )}
                           <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[order.status] ?? 'bg-gray-100 text-gray-600'}`}>
                             {STATUS_LABELS[order.status] ?? order.status}

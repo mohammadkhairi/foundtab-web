@@ -28,13 +28,6 @@ type FormData = {
 type FulfillmentType = 'STOCK' | 'PRODUCE'
 type PaymentMethod = 'CASH' | 'CARD' | 'ONLINE' | 'TRANSFER'
 
-const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: 'CASH', label: 'Cash' },
-  { value: 'CARD', label: 'Card' },
-  { value: 'ONLINE', label: 'Online' },
-  { value: 'TRANSFER', label: 'Transfer' },
-]
-
 const BackArrow = () => (
   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -46,6 +39,12 @@ export default function OrderFormPage() {
   const queryClient = useQueryClient()
   const { token, refreshToken } = useAuth()
   const t = useT()
+  const paymentMethods: { value: PaymentMethod; label: string }[] = [
+    { value: 'CASH', label: t('orders_paymentCash') },
+    { value: 'CARD', label: t('orders_paymentCard') },
+    { value: 'ONLINE', label: t('orders_paymentOnline') },
+    { value: 'TRANSFER', label: t('orders_paymentTransfer') },
+  ]
   const { canUseFeature, isAccessible } = useFeatureFlags()
   const canFulfillFromStock = isAccessible('products')
   const canProduce = isAccessible('productions')
@@ -255,14 +254,14 @@ export default function OrderFormPage() {
         onClick={() => setFulfillmentType('STOCK')}
         className={`flex-1 py-3 text-sm font-semibold transition-colors ${fulfillmentType === 'STOCK' ? 'bg-brand-500 text-white' : 'bg-white text-gray-500'}`}
       >
-        📦 From Stock
+        {t('orders_fromStock')}
       </button>
       <button
         type="button"
         onClick={() => setFulfillmentType('PRODUCE')}
         className={`flex-1 py-3 text-sm font-semibold transition-colors border-l border-gray-200 ${fulfillmentType === 'PRODUCE' ? 'bg-brand-500 text-white' : 'bg-white text-gray-500'}`}
       >
-        🏭 Produce
+        {t('orders_produceToggle')}
       </button>
     </div>
   ) : null
@@ -270,10 +269,10 @@ export default function OrderFormPage() {
   const paymentMethodPicker = (
     <div>
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-        Payment method <span className="normal-case font-normal text-gray-400">(optional)</span>
+        {t('orders_paymentMethodLabel')} <span className="normal-case font-normal text-gray-400">({t('common_optional')})</span>
       </p>
       <div className="grid grid-cols-2 gap-1.5">
-        {PAYMENT_METHODS.map((pm) => (
+        {paymentMethods.map((pm) => (
           <button
             key={pm.value}
             type="button"
@@ -293,10 +292,10 @@ export default function OrderFormPage() {
 
   const stockWarning = (
     <div className="rounded-xl bg-orange-50 border border-orange-200 px-4 py-3 space-y-1">
-      <p className="text-sm font-semibold text-orange-700">⚠ Insufficient stock</p>
+      <p className="text-sm font-semibold text-orange-700">{t('orders_insufficientStock')}</p>
       {lowStockItems.map(item => (
         <p key={item.productId} className="text-xs text-orange-600">
-          {item.itemName}: need {item.quantity}, have {products.find(p => p.id === item.productId)?.currentStockUnits ?? '0'}
+          {t('orders_stockShortfall').replace('{name}', item.itemName).replace('{needed}', String(item.quantity)).replace('{available}', products.find(p => p.id === item.productId)?.currentStockUnits ?? '0')}
         </p>
       ))}
       <button
@@ -304,7 +303,7 @@ export default function OrderFormPage() {
         onClick={() => setFulfillmentType('PRODUCE')}
         className="text-xs font-semibold text-orange-700 underline mt-1"
       >
-        Switch to Produce instead
+        {t('orders_switchToProduce')}
       </button>
     </div>
   )
@@ -326,7 +325,7 @@ export default function OrderFormPage() {
                   options={itemOptions}
                   value={getSelectValue(item)}
                   onChange={(id) => selectItem(idx, id)}
-                  placeholder="Select product or catalogue…"
+                  placeholder={t('orders_selectItemPlaceholder')}
                 />
               ) : (
                 <input
@@ -339,7 +338,7 @@ export default function OrderFormPage() {
                       ),
                     )
                   }
-                  placeholder="Item name…"
+                  placeholder={t('orders_itemNamePlaceholder')}
                   className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               )}
@@ -355,7 +354,7 @@ export default function OrderFormPage() {
               <div className="flex gap-2 items-end">
                 {/* Qty */}
                 <div>
-                  <p className="text-xs text-gray-400 mb-1">Qty</p>
+                  <p className="text-xs text-gray-400 mb-1">{t('orders_qtyLabel')}</p>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -364,13 +363,13 @@ export default function OrderFormPage() {
                     value={item.quantity}
                     onChange={updateItemField(idx, 'quantity')}
                     className="w-20 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    aria-label="Qty"
+                    aria-label={t('orders_qtyLabel')}
                   />
                 </div>
                 {/* Normal price (read-only) */}
                 {item.catalogPrice && (
                   <div>
-                    <p className="text-xs text-gray-400 mb-1">Normal price</p>
+                    <p className="text-xs text-gray-400 mb-1">{t('orders_normalPrice')}</p>
                     <div className="flex items-center border border-gray-200 rounded-lg px-3 py-2 bg-gray-50 h-[38px]">
                       <span className="text-xs text-gray-400 mr-1">RM</span>
                       <span className="text-sm text-gray-500">{parseFloat(item.catalogPrice).toFixed(2)}</span>
@@ -381,7 +380,7 @@ export default function OrderFormPage() {
                 <div className="flex-1">
                   <p className="text-xs mb-1">
                     <span className={isDiscounted ? 'text-orange-500 font-medium' : 'text-gray-400'}>
-                      {isDiscounted ? 'After discount' : 'Price'}
+                      {isDiscounted ? t('orders_afterDiscount') : t('orders_priceLabel')}
                     </span>
                   </p>
                   <div className="relative">
@@ -429,13 +428,13 @@ export default function OrderFormPage() {
           {/* Type toggle — only shown when >1 fulfillment option is accessible */}
           {(canFulfillFromStock || canProduce) && typeToggle && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Order Type</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{t('orders_orderTypeLabel')}</p>
               {typeToggle}
               {effectiveFulfillmentType === 'PRODUCE' && (
                 <div className="mt-3 rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 space-y-1">
-                  <p className="text-sm font-semibold text-purple-700">Production required before delivery</p>
+                  <p className="text-sm font-semibold text-purple-700">{t('orders_produceRequiredTitle')}</p>
                   <p className="text-xs text-purple-600">
-                    After saving you'll go straight to plan the production runs for this order.
+                    {t('orders_produceRequiredHint')}
                   </p>
                 </div>
               )}
@@ -459,9 +458,9 @@ export default function OrderFormPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="cust-addr-m">
-                Delivery address <span className="text-gray-400 font-normal">({t('common_optional')})</span>
+                {t('orders_deliveryAddress')} <span className="text-gray-400 font-normal">({t('common_optional')})</span>
               </label>
-              <textarea id="cust-addr-m" value={form.customerAddress} onChange={updateField('customerAddress')} rows={2} placeholder="e.g. 12 Jalan Bahagia, Taman Sri..." className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
+              <textarea id="cust-addr-m" value={form.customerAddress} onChange={updateField('customerAddress')} rows={2} placeholder={t('orders_deliveryAddressPlaceholder')} className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
             </div>
           </div>
 
@@ -486,10 +485,10 @@ export default function OrderFormPage() {
             {paymentMethodPicker}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="fulfillment-m">
-                Fulfillment date <span className="text-gray-400 font-normal">(leave blank = immediate)</span>
+                {t('orders_fulfillmentDateLabel')} <span className="text-gray-400 font-normal">{t('orders_fulfillmentDateHint')}</span>
               </label>
               <input id="fulfillment-m" type="date" min={tomorrowStr} value={fulfillmentDate} onChange={(e) => setFulfillmentDate(e.target.value)} className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">Scheduled for {fulfillmentDate}</p>}
+              {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">{t('orders_scheduledFor').replace('{date}', fulfillmentDate)}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="order-notes-m">
@@ -518,7 +517,7 @@ export default function OrderFormPage() {
               disabled={saving}
               className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl text-sm disabled:opacity-60"
             >
-              {saving && savingMode === 'draft' ? 'Saving...' : 'Save Draft'}
+              {saving && savingMode === 'draft' ? t('common_saving') : t('orders_saveDraft')}
             </button>
             <button
               type="submit"
@@ -528,14 +527,14 @@ export default function OrderFormPage() {
               className="flex-1 bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60"
             >
               {saving && savingMode === 'confirm'
-                ? 'Confirming...'
+                ? t('orders_confirming')
                 : effectiveFulfillmentType === 'PRODUCE'
-                  ? 'Confirm & Plan Production'
-                  : 'Save & Confirm'}
+                  ? t('orders_confirmAndProduce')
+                  : t('orders_saveAndConfirm')}
             </button>
           </div>
           <p className="text-xs text-center text-gray-400">
-            Draft = saved but not yet confirmed · Confirm = ready to process
+            {t('orders_draftHint')}
           </p>
         </div>
       </div>
@@ -570,9 +569,9 @@ export default function OrderFormPage() {
                   </div>
                   <div className="col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="cust-addr-d">
-                      Delivery address <span className="text-gray-400 font-normal">({t('common_optional')})</span>
+                      {t('orders_deliveryAddress')} <span className="text-gray-400 font-normal">({t('common_optional')})</span>
                     </label>
-                    <textarea id="cust-addr-d" value={form.customerAddress} onChange={updateField('customerAddress')} rows={2} placeholder="e.g. 12 Jalan Bahagia, Taman Sri..." className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
+                    <textarea id="cust-addr-d" value={form.customerAddress} onChange={updateField('customerAddress')} rows={2} placeholder={t('orders_deliveryAddressPlaceholder')} className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
                   </div>
                 </div>
               </div>
@@ -594,13 +593,13 @@ export default function OrderFormPage() {
               <div className="bg-white rounded-xl border border-gray-100 shadow-card p-6 space-y-4">
                 {typeToggle && (
                   <>
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Order Type</p>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('orders_orderTypeLabel')}</p>
                     {typeToggle}
                     {effectiveFulfillmentType === 'PRODUCE' && (
                       <div className="rounded-xl bg-purple-50 border border-purple-200 px-4 py-3 space-y-1">
-                        <p className="text-sm font-semibold text-purple-700">Production required</p>
+                        <p className="text-sm font-semibold text-purple-700">{t('orders_produceRequiredTitleShort')}</p>
                         <p className="text-xs text-purple-600">
-                          After saving you'll go straight to plan the production runs.
+                          {t('orders_produceRequiredHintShort')}
                         </p>
                       </div>
                     )}
@@ -611,10 +610,10 @@ export default function OrderFormPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="fulfillment-d">
-                    Fulfillment date <span className="text-gray-400 font-normal">(optional)</span>
+                    {t('orders_fulfillmentDateLabel')} <span className="text-gray-400 font-normal">({t('common_optional')})</span>
                   </label>
                   <input id="fulfillment-d" type="date" min={tomorrowStr} value={fulfillmentDate} onChange={(e) => setFulfillmentDate(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                  {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">Scheduled for {fulfillmentDate}</p>}
+                  {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">{t('orders_scheduledFor').replace('{date}', fulfillmentDate)}</p>}
                 </div>
 
                 <div>
@@ -641,10 +640,10 @@ export default function OrderFormPage() {
                     className="w-full bg-brand-500 text-white font-semibold py-2.5 rounded-lg text-sm hover:bg-brand-600 transition-colors disabled:opacity-60"
                   >
                     {saving && savingMode === 'confirm'
-                      ? 'Confirming...'
+                      ? t('orders_confirming')
                       : effectiveFulfillmentType === 'PRODUCE'
-                        ? 'Confirm & Plan Production'
-                        : 'Save & Confirm'}
+                        ? t('orders_confirmAndProduce')
+                        : t('orders_saveAndConfirm')}
                   </button>
                   <button
                     type="submit"
@@ -652,10 +651,10 @@ export default function OrderFormPage() {
                     disabled={saving}
                     className="w-full border border-gray-200 text-gray-600 font-medium py-2 rounded-lg text-sm hover:bg-gray-50 transition-colors disabled:opacity-60"
                   >
-                    {saving && savingMode === 'draft' ? 'Saving...' : 'Save as Draft'}
+                    {saving && savingMode === 'draft' ? t('common_saving') : t('orders_saveDraftAlt')}
                   </button>
                   <p className="text-xs text-center text-gray-400">
-                    Draft = saved, not yet confirmed
+                    {t('orders_draftHintShort')}
                   </p>
                 </div>
               </div>

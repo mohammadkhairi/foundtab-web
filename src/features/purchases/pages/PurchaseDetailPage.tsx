@@ -193,8 +193,8 @@ export default function PurchaseDetailPage() {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-emerald-700 font-medium">✓ Purchase recorded</p>
-                  <p className="text-xs text-emerald-600 mt-0.5">Your purchase has been saved successfully.</p>
+                  <p className="text-sm text-emerald-700 font-medium">{t('purchases_recorded')}</p>
+                  <p className="text-xs text-emerald-600 mt-0.5">{t('purchases_recordedDesc')}</p>
                 </>
               )}
             </div>
@@ -207,7 +207,7 @@ export default function PurchaseDetailPage() {
       {showDeleteDialog && (
         <ArchiveDialog
           title={t('purchases_deleteConfirm')}
-          description="This purchase and all its items will be permanently removed."
+          description={t('purchases_deleteDesc')}
           confirmLabel="Delete"
           onConfirm={() => void handleDeleteConfirm()}
           onCancel={() => setShowDeleteDialog(false)}
@@ -230,7 +230,7 @@ export default function PurchaseDetailPage() {
           onClick={() => navigate(`/purchases/${id}/edit`)}
           className="w-full border border-gray-300 text-gray-700 font-medium py-2.5 rounded-xl text-sm hover:bg-gray-50 transition-colors"
         >
-          Edit
+          {t('common_edit')}
         </button>
         <button
           onClick={() => setShowDeleteDialog(true)}

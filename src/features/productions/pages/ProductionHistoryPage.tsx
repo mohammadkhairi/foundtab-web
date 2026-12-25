@@ -124,7 +124,7 @@ export default function ProductionHistoryPage() {
 
       {/* Feature description */}
       <p className="text-xs text-gray-500 px-4 pt-3 pb-1 md:px-6 md:pt-4 md:pb-0">
-        Log each time you make a batch. Mark it done when finished — your stock levels update automatically.
+        {t('productions_historyDesc')}
       </p>
 
       {/* Filter chips */}
@@ -139,7 +139,7 @@ export default function ProductionHistoryPage() {
                 : 'bg-white border border-gray-200 text-gray-600 hover:border-brand-300'
             }`}
           >
-            {s === 'all' ? 'All' : s === 'PLANNED' ? 'Planned' : s === 'COMPLETED' ? 'Completed' : 'Cancelled'}
+            {s === 'all' ? t('common_all') : s === 'PLANNED' ? t('productions_planned') : s === 'COMPLETED' ? t('productions_completed') : t('productions_cancelled')}
           </button>
         ))}
       </div>
@@ -213,7 +213,7 @@ export default function ProductionHistoryPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Product</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('productions_colProduct')}</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('productions_date')}</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">{t('stockMovements_type')}</th>
                     <th className="text-right px-4 py-3 font-medium text-gray-500">{t('productions_batches')}</th>
