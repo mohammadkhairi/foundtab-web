@@ -24,19 +24,25 @@ export default function NotificationSettingsPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <h1 className="text-base font-semibold text-gray-900">{t('settings_notifications')}</h1>
+          <h1 className="text-base font-semibold text-gray-900">{t('nav_settings')}</h1>
         </div>
       </header>
 
       <div className="p-4 space-y-4">
         {/* Account section */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Account</p>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-card divide-y divide-gray-100">
           <button
             onClick={() => navigate('/settings/account')}
-            className="w-full flex items-center justify-between py-2 text-sm text-gray-800 font-medium"
+            className="w-full flex items-center justify-between px-4 py-3.5 text-sm text-gray-800 font-medium"
           >
-            Change Password
+            <span className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-lg bg-brand-50 flex items-center justify-center">
+                <svg className="w-4 h-4 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </span>
+              Account &amp; Profile
+            </span>
             <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
