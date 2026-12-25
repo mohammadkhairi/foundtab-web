@@ -701,6 +701,7 @@ const en = {
   rawMaterials_importRowError: 'Row {row}: {message}',
 
   // Orders - additional
+  orders_noAddress: 'No delivery address',
   orders_filterFuture: 'Future',
   orders_dueDate: 'Due: {date}',
   orders_makeItems: '+ Make items',
@@ -1600,6 +1601,7 @@ const ms: Record<keyof typeof en, string> = {
   rawMaterials_importErrors: 'Beberapa baris mengandungi ralat:',
   rawMaterials_importRowError: 'Baris {row}: {message}',
 
+  orders_noAddress: 'Tiada alamat penghantaran',
   orders_filterFuture: 'Akan datang',
   orders_dueDate: 'Tarikh: {date}',
   orders_makeItems: '+ Buat item',
@@ -2132,6 +2134,7 @@ const zh: Record<keyof typeof en, string> = {
   rawMaterials_importing: '导入中…', rawMaterials_importSuccess: '已导入 {count} 种材料',
   rawMaterials_importErrors: '部分行有错误：', rawMaterials_importRowError: '第 {row} 行：{message}',
 
+  orders_noAddress: '无送货地址',
   orders_filterFuture: '未来',
   orders_dueDate: '截止: {date}',
   orders_makeItems: '+ 制作商品',
@@ -2756,6 +2759,7 @@ const ta: Record<keyof typeof en, string> = {
   rawMaterials_importErrors: 'சில வரிகளில் பிழைகள் உள்ளன:',
   rawMaterials_importRowError: 'வரி {row}: {message}',
 
+  orders_noAddress: 'டெலிவரி முகவரி இல்லை',
   orders_filterFuture: 'எதிர்காலம்',
   orders_dueDate: 'தேதி: {date}',
   orders_makeItems: '+ பொருட்கள் தயார்',
