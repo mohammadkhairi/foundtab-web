@@ -202,9 +202,9 @@ export default function BottomNav() {
       ],
     },
     {
-      label: 'Production',
+      label: t('nav_production'),
       items: [
-        { path: '/production', label: 'Production', icon: <PlayCircleIcon size={4} />, moduleKey: 'productions' },
+        { path: '/production', label: t('nav_production'), icon: <PlayCircleIcon size={4} />, moduleKey: 'productions' },
         { path: '/recipes', label: t('nav_recipes'), icon: <BeakerIcon size={4} />, moduleKey: 'recipes', requiresProductRecords: true },
         { path: '/production-templates', label: t('nav_productionTemplates'), icon: <TemplateIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
         { path: '/productions', label: t('nav_productionLog'), icon: <HistoryIcon size={4} />, moduleKey: 'productions', requiresProductRecords: true },
@@ -222,7 +222,7 @@ export default function BottomNav() {
     {
       label: t('nav_other'),
       items: [
-        { path: '/billing', label: 'Billing', icon: <ReceiptIcon size={4} /> },
+        { path: '/billing', label: t('nav_billing'), icon: <ReceiptIcon size={4} /> },
         { path: '/export', label: t('nav_export'), icon: <ChartIcon size={4} /> },
         { path: '/settings/notifications', label: t('nav_settings'), icon: <CogIcon size={4} /> },
       ],
@@ -382,7 +382,7 @@ export default function BottomNav() {
               className="flex items-center justify-center gap-2 mx-3 py-2.5 w-[calc(100%-1.5rem)] rounded-lg text-sm font-semibold bg-white text-gray-900 hover:bg-gray-100 transition-colors"
             >
               <DownloadIcon />
-              Download app
+              {t('nav_downloadApp')}
             </button>
           )}
           <button
@@ -396,7 +396,7 @@ export default function BottomNav() {
             className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-brand-600 hover:bg-white/5 hover:text-brand-400 transition-colors"
           >
             <LogoutIcon />
-            Sign out
+            {t('nav_signOut')}
           </button>
         </div>
       </aside>

@@ -6,6 +6,7 @@ import { apiFetch } from '../../../lib/api'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
+import { useT } from '../../../hooks/useT'
 
 type ProductSummary = {
   productId: string
@@ -67,6 +68,7 @@ export default function ProductionQueuePage() {
   const navigate = useNavigate()
   const { token } = useAuth()
   const { isProductRecords } = useFeatureFlags()
+  const t = useT()
   const [date, setDate] = useState(todayISO())
   const [search, setSearch] = useState('')
   const printRef = useRef<HTMLDivElement>(null)
@@ -125,12 +127,12 @@ export default function ProductionQueuePage() {
             <button onClick={() => window.dispatchEvent(new CustomEvent('open-sidebar'))} className="text-gray-500 p-1 -ml-1" aria-label="Menu">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
-            <h1 className="text-base font-semibold text-gray-900">Production</h1>
+            <h1 className="text-base font-semibold text-gray-900">{t('nav_production')}</h1>
           </div>
           <button
             onClick={handlePrint}
             className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700"
-            aria-label="Print"
+            aria-label={t('common_print')}
           >
             <PrintIcon />
           </button>
@@ -150,7 +152,7 @@ export default function ProductionQueuePage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter item or customer…"
+              placeholder={t('productions_queueSearchPlaceholder')}
               className="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-300"
             />
           </div>
@@ -159,7 +161,7 @@ export default function ProductionQueuePage() {
 
       {/* Desktop header */}
       <header className="hidden md:flex items-center gap-3 bg-white border-b border-gray-200 px-6 h-14 sticky top-0 z-10 print:hidden">
-        <h1 className="text-base font-semibold text-gray-900 flex-1">Production</h1>
+        <h1 className="text-base font-semibold text-gray-900 flex-1">{t('nav_production')}</h1>
         <div className="relative">
           <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
@@ -183,7 +185,7 @@ export default function ProductionQueuePage() {
             onClick={() => navigate('/productions/new')}
             className="bg-brand-500 text-white text-sm font-medium px-4 py-1.5 rounded-lg hover:bg-brand-600 transition-colors"
           >
-            + Production Plan
+            {t('productions_newPlan')}
           </button>
         )}
         <button
@@ -191,14 +193,14 @@ export default function ProductionQueuePage() {
           className="flex items-center gap-1.5 text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition-colors"
         >
           <PrintIcon />
-          Print
+          {t('common_print')}
         </button>
       </header>
 
       <div ref={printRef} className="p-4 md:px-6 md:py-5 space-y-6">
         {/* Print title */}
         <div className="hidden print:block mb-4">
-          <h2 className="text-xl font-bold text-gray-900">Production Queue — {date}</h2>
+          <h2 className="text-xl font-bold text-gray-900">{t('productions_queuePrintTitle').replace('{date}', date)}</h2>
         </div>
 
         {isLoading && <LoadingSpinner />}
@@ -207,7 +209,7 @@ export default function ProductionQueuePage() {
         {/* Orders for this date */}
         {hasOrders && (
           <section>
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Orders for {date}</h2>
+            <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('productions_ordersForDate').replace('{date}', date)}</h2>
             <div className="space-y-2">
               {ordersData?.items.map((order) => {
                 const total = order.totalAmount ? parseFloat(order.totalAmount) : null
@@ -227,17 +229,17 @@ export default function ProductionQueuePage() {
                         {order.customerAddress && (
                           <p className="text-xs text-gray-500 mt-0.5 truncate">{order.customerAddress}</p>
                         )}
-                        <p className="text-xs text-gray-400 mt-0.5">Received {timeStr}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{t('productions_queueOrderReceived').replace('{time}', timeStr)}</p>
                       </div>
                       <div className="text-right shrink-0">
                         {total !== null && (
                           <p className="text-sm font-semibold text-gray-900">RM {total.toFixed(2)}</p>
                         )}
                         {balance !== null && balance > 0 && (
-                          <p className="text-xs text-amber-600 font-medium mt-0.5">Balance: RM {balance.toFixed(2)}</p>
+                          <p className="text-xs text-amber-600 font-medium mt-0.5">{t('orders_balanceAmt').replace('{amount}', balance.toFixed(2))}</p>
                         )}
                         {balance !== null && balance <= 0 && (
-                          <p className="text-xs text-emerald-600 font-medium mt-0.5">Paid</p>
+                          <p className="text-xs text-emerald-600 font-medium mt-0.5">{t('orders_paidLabel')}</p>
                         )}
                       </div>
                     </div>
@@ -250,13 +252,13 @@ export default function ProductionQueuePage() {
 
         {!isLoading && !isError && !hasData && !hasOrders && (
           <div className="text-center py-16 text-gray-400">
-            <p className="text-sm">No production plan for {date}</p>
+            <p className="text-sm">{t('productions_queueEmpty').replace('{date}', date)}</p>
           </div>
         )}
 
         {!isLoading && !isError && hasData && q && products.length === 0 && catalogueItems.length === 0 && (
           <div className="text-center py-16 text-gray-400">
-            <p className="text-sm">No items match "{search}"</p>
+            <p className="text-sm">{t('productions_queueNoMatch').replace('{search}', search)}</p>
           </div>
         )}
 
@@ -268,7 +270,7 @@ export default function ProductionQueuePage() {
                 {/* Section 1: Product summary table */}
                 {products.length > 0 && (
                   <section>
-                    <h2 className="text-sm font-semibold text-gray-700 mb-3">Products to Produce</h2>
+                    <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('productions_sectionProducts')}</h2>
                     {/* Mobile cards */}
                     <div className="md:hidden space-y-2">
                       {products.map((p) => (
@@ -286,7 +288,7 @@ export default function ProductionQueuePage() {
                                 onClick={() => navigate(`/productions/new?productId=${p.productId}&date=${date}`)}
                                 className="mt-1 text-xs text-brand-600 hover:underline print:hidden"
                               >
-                                Plan →
+                                {t('productions_planLink')}
                               </button>
                             </div>
                           </div>
@@ -298,9 +300,9 @@ export default function ProductionQueuePage() {
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="border-b border-gray-100 bg-gray-50">
-                            <th className="text-left px-4 py-3 font-medium text-gray-500">Product</th>
-                            <th className="text-right px-4 py-3 font-medium text-gray-500">Total Qty</th>
-                            <th className="text-right px-4 py-3 font-medium text-gray-500">Orders</th>
+                            <th className="text-left px-4 py-3 font-medium text-gray-500">{t('productions_colProduct')}</th>
+                            <th className="text-right px-4 py-3 font-medium text-gray-500">{t('productions_colTotalQty')}</th>
+                            <th className="text-right px-4 py-3 font-medium text-gray-500">{t('productions_colOrders')}</th>
                             <th className="px-4 py-3 print:hidden" />
                           </tr>
                         </thead>
@@ -317,7 +319,7 @@ export default function ProductionQueuePage() {
                                   onClick={() => navigate(`/productions/new?productId=${p.productId}&date=${date}`)}
                                   className="text-xs text-brand-600 hover:underline"
                                 >
-                                  Plan →
+                                  {t('productions_planLink')}
                                 </button>
                               </td>
                             </tr>
@@ -331,7 +333,7 @@ export default function ProductionQueuePage() {
                 {/* Section 2: Catalogue matrix (customer × item) */}
                 {catalogueItems.length > 0 && (
                   <section>
-                    <h2 className="text-sm font-semibold text-gray-700 mb-3">Catalogue Items by Customer</h2>
+                    <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('productions_sectionCatalogueByCustomer')}</h2>
                     {/* Mobile: flat list */}
                     <div className="md:hidden space-y-2">
                       {customers.map((customer) => (
@@ -353,7 +355,7 @@ export default function ProductionQueuePage() {
                       <table className="text-sm">
                         <thead>
                           <tr className="border-b border-gray-100 bg-gray-50">
-                            <th className="text-left px-4 py-3 font-medium text-gray-500 whitespace-nowrap">Customer</th>
+                            <th className="text-left px-4 py-3 font-medium text-gray-500 whitespace-nowrap">{t('productions_colCustomer')}</th>
                             {catalogueNames.map((name) => (
                               <th key={name} className="text-right px-3 py-3 font-medium text-gray-500 whitespace-nowrap">{name}</th>
                             ))}
@@ -372,7 +374,7 @@ export default function ProductionQueuePage() {
                           ))}
                           {/* Totals row */}
                           <tr className="bg-gray-50 font-semibold">
-                            <td className="px-4 py-3 text-gray-700">Total</td>
+                            <td className="px-4 py-3 text-gray-700">{t('common_total')}</td>
                             {catalogueNames.map((name) => {
                               const total = customers.reduce((sum, c) => sum + (grid[c]?.[name] ?? 0), 0)
                               return (
@@ -391,7 +393,7 @@ export default function ProductionQueuePage() {
             {/* Name Only mode — aggregated by item name, no customer */}
             {!productRecordsMode && aggregatedItems.length > 0 && (
               <section>
-                <h2 className="text-sm font-semibold text-gray-700 mb-3">Items to Prepare</h2>
+                <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('productions_sectionItems')}</h2>
                 {/* Mobile cards */}
                 <div className="md:hidden space-y-2">
                   {aggregatedItems.map((item) => (
@@ -408,8 +410,8 @@ export default function ProductionQueuePage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-100 bg-gray-50">
-                        <th className="text-left px-4 py-3 font-medium text-gray-500">Item</th>
-                        <th className="text-right px-4 py-3 font-medium text-gray-500">Qty</th>
+                        <th className="text-left px-4 py-3 font-medium text-gray-500">{t('productions_colItem')}</th>
+                        <th className="text-right px-4 py-3 font-medium text-gray-500">{t('productions_colQty')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">

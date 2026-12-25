@@ -240,7 +240,7 @@ export default function DashboardPage() {
             {/* Sales chart */}
             {chartDays.length > 0 && (
               <div className="bg-white rounded-xl border border-gray-200 p-5">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">Daily Sales — This Month</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">{t('dashboard_salesChartTitle')}</p>
                 <SalesBarChart days={chartDays} />
               </div>
             )}
@@ -695,7 +695,7 @@ function MobileOverview({
       {/* Sales chart */}
       {chartDays.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Daily Sales — This Month</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{t('dashboard_salesChartTitle')}</p>
           <SalesBarChart days={chartDays} />
         </div>
       )}
@@ -713,19 +713,20 @@ function MobilePairCard({
   color: 'brand' | 'violet' | 'emerald'
   signed?: boolean
 }) {
+  const t = useT()
   const colorMap = { brand: 'text-brand-600', violet: 'text-violet-600', emerald: 'text-emerald-600' }
   const todayColor = signed ? (todayValue >= 0 ? 'text-emerald-600' : 'text-red-600') : colorMap[color]
   const monthColor = signed ? (monthValue >= 0 ? 'text-emerald-600' : 'text-red-600') : colorMap[color]
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 flex justify-between items-stretch gap-4">
       <div className="flex-1">
-        <p className="text-xs text-gray-400 font-medium mb-1">Today</p>
+        <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_today')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{label}</p>
         <p className={`text-lg font-bold ${todayColor}`}>RM {todayValue.toFixed(2)}</p>
       </div>
       <div className="w-px bg-gray-100 self-stretch" />
       <div className="flex-1">
-        <p className="text-xs text-gray-400 font-medium mb-1">This month</p>
+        <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_thisMonth')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{monthLabel}</p>
         <p className={`text-lg font-bold ${monthColor}`}>RM {monthValue.toFixed(2)}</p>
       </div>
@@ -792,6 +793,7 @@ function StockList({ items, onNavigate, t }: { items: StockItem[]; onNavigate: (
 }
 
 function PlanBadge({ plan, subscriptionEndsAt }: { plan: string; subscriptionEndsAt: string | null }) {
+  const t = useT()
   const PLAN_COLOR: Record<string, string> = {
     TRIAL: 'bg-amber-100 text-amber-700',
     STARTER: 'bg-sky-100 text-sky-700',
@@ -805,9 +807,9 @@ function PlanBadge({ plan, subscriptionEndsAt }: { plan: string; subscriptionEnd
     const d = new Date(subscriptionEndsAt)
     if (isNaN(d.getTime())) return null
     const diff = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    if (diff < 0) return 'Expired'
-    if (diff === 0) return 'Expires today'
-    if (diff <= 7) return `${diff}d left`
+    if (diff < 0) return t('dashboard_planExpired')
+    if (diff === 0) return t('dashboard_planExpiresToday')
+    if (diff <= 7) return t('dashboard_planDaysLeft').replace('{n}', String(diff))
     return d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
   })()
   return (

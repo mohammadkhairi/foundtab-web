@@ -102,13 +102,13 @@ function FieldsForm({
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Sales totals</p>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('sales_sectionTotals')}</p>
         <AmountInput label={t('sales_grossSales')} value={fields.grossSales} onChange={(v) => onChange({ grossSales: v })} id="gross-sales" />
         <AmountInput label={t('sales_netSales')} value={fields.netSales} onChange={(v) => onChange({ netSales: v })} id="net-sales" />
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Payment breakdown</p>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('sales_sectionPayment')}</p>
         <AmountInput label={t('sales_cashAmount')} value={fields.cashAmount} onChange={(v) => onChange({ cashAmount: v })} id="cash" />
         <AmountInput label={t('sales_cardAmount')} value={fields.cardAmount} onChange={(v) => onChange({ cardAmount: v })} id="card" />
         <AmountInput label={t('sales_refunds')} value={fields.refunds} onChange={(v) => onChange({ refunds: v })} id="refunds" />
@@ -296,7 +296,7 @@ export default function SalesFormPage() {
                 <div className="flex flex-col items-center justify-center gap-3 py-16 px-6">
                   <div className="w-12 h-12 rounded-full border-[3px] border-slate-200 border-t-brand-500 animate-spin" />
                   <p className="text-sm text-gray-500 font-medium">{t('sales_extracting')}</p>
-                  <p className="text-xs text-gray-400">Reading your closing report…</p>
+                  <p className="text-xs text-gray-400">{t('sales_extractingDesc')}</p>
                 </div>
               ) : (
                 <button
@@ -315,7 +315,7 @@ export default function SalesFormPage() {
                     <p className="text-sm text-gray-500 mt-1">{t('sales_takePhotoDesc')}</p>
                   </div>
                   <span className="bg-brand-500 text-white text-sm font-semibold px-8 py-2.5 rounded-xl w-full">
-                    Take photo / Upload
+                    {t('sales_uploadButton')}
                   </span>
                 </button>
               )}
@@ -342,7 +342,7 @@ export default function SalesFormPage() {
               onClick={() => { setScanPhase('upload'); setError(null) }}
               className="w-full text-gray-400 text-sm py-1"
             >
-              ← Scan again
+              {t('sales_scanAgain')}
             </button>
           </div>
         )}
