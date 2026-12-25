@@ -47,6 +47,8 @@ const en = {
   common_continue: 'Continue',
   common_skip: 'Skip for now',
   common_noThanks: 'No thanks',
+  common_camera: 'Camera',
+  common_gallery: 'Gallery',
 
   // Onboarding — language step
   onboarding_chooseLanguage: 'Choose your language',
@@ -952,6 +954,8 @@ const ms: Record<keyof typeof en, string> = {
   common_continue: 'Teruskan',
   common_skip: 'Langkau buat masa ini',
   common_noThanks: 'Tidak, terima kasih',
+  common_camera: 'Kamera',
+  common_gallery: 'Galeri',
 
   // Onboarding — language step
   onboarding_chooseLanguage: 'Pilih bahasa anda',
@@ -1812,6 +1816,7 @@ const zh: Record<keyof typeof en, string> = {
   common_required: '必填', common_optional: '可选', common_loading: '加载中...',
   common_retry: '重试', common_noRecords: '暂无记录。', common_errorGeneric: '出了问题，请重试。',
   common_continue: '继续', common_skip: '暂时跳过', common_noThanks: '不用了',
+  common_camera: '相机', common_gallery: '相册',
 
   onboarding_chooseLanguage: '选择语言', onboarding_chooseLanguageDesc: '您可以随时在设置中更改。',
   onboarding_welcome: '欢迎使用 FoundTab', onboarding_fillDetails: '填写您的业务信息以开始使用。',
@@ -2365,6 +2370,7 @@ const ta: Record<keyof typeof en, string> = {
   common_retry: 'மீண்டும் முயற்சி', common_noRecords: 'பதிவுகள் இல்லை.',
   common_errorGeneric: 'ஏதோ தவறாகிவிட்டது. மீண்டும் முயற்சி செய்யுங்கள்.',
   common_continue: 'தொடரவும்', common_skip: 'இப்போது தவிர்', common_noThanks: 'வேண்டாம்',
+  common_camera: 'கேமரா', common_gallery: 'கேலரி',
 
   onboarding_chooseLanguage: 'மொழியை தேர்வு செய்யுங்கள்',
   onboarding_chooseLanguageDesc: 'நீங்கள் எப்போது வேண்டுமானாலும் அமைப்புகளில் மாற்றலாம்.',
