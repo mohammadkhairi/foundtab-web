@@ -91,6 +91,8 @@ export default function OrderDetailPage() {
   const [isPending, setIsPending] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
+  const [showStatusModal, setShowStatusModal] = useState(false)
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null)
   const [copyDone, setCopyDone] = useState(false)
 
   const STATUS_LABELS: Record<string, string> = {
@@ -255,6 +257,18 @@ export default function OrderDetailPage() {
     />
   ) : null
 
+  const statusModal = showStatusModal && pendingStatus ? (
+    <ConfirmDialog
+      title={NEXT_LABELS[order?.status ?? ''] ?? t('orders_statusUpdate')}
+      description={`Update order status to ${STATUS_LABELS[pendingStatus] ?? pendingStatus}?`}
+      confirmLabel={t('common_confirm')}
+      variant="default"
+      onConfirm={() => { setShowStatusModal(false); void updateStatus(pendingStatus) }}
+      onCancel={() => { setShowStatusModal(false); setPendingStatus(null) }}
+      confirming={isPending}
+    />
+  ) : null
+
   const produceBanner = isProduceOrder && order.status !== 'CANCELLED' && order.status !== 'DELIVERED' ? (
     <div className="rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
@@ -363,7 +377,7 @@ export default function OrderDetailPage() {
         // When stock deduction is not available and next step would be DELIVERED, offer PAID instead
         nextStatus === 'DELIVERED' && !canDeductStock ? (
           <button
-            onClick={() => { setStatusError(null); void updateStatus('PAID') }}
+            onClick={() => { setStatusError(null); setPendingStatus('PAID'); setShowStatusModal(true) }}
             disabled={isPending}
             className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
           >
@@ -371,7 +385,7 @@ export default function OrderDetailPage() {
           </button>
         ) : (
           <button
-            onClick={() => { setStatusError(null); void updateStatus(nextStatus) }}
+            onClick={() => { setStatusError(null); setPendingStatus(nextStatus); setShowStatusModal(true) }}
             disabled={isPending}
             className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
           >
@@ -399,6 +413,7 @@ export default function OrderDetailPage() {
   return (
     <div className="min-h-screen bg-brand-50 md:bg-white pb-32 md:pb-28">
       {cancelModal}
+      {statusModal}
 
       {/* Header */}
       <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-3 md:py-4 sticky top-0 z-10 print:hidden">

@@ -1,7 +1,7 @@
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '../../../hooks/useT'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
-import { useMemo } from 'react'
 
 type ChecklistStatus = {
   hasRawMaterials: boolean
@@ -25,9 +25,17 @@ type Step = {
   ctaLabel: string
 }
 
+const DISMISSED_KEY = 'checklist_done_dismissed_at'
+
 export default function SetupChecklist({ status }: Props) {
   const navigate = useNavigate()
   const t = useT()
+  const [dismissed, setDismissed] = useState(() => {
+    const val = localStorage.getItem(DISMISSED_KEY)
+    if (!val) return false
+    const days = (Date.now() - Number(val)) / (1000 * 60 * 60 * 24)
+    return days < 30
+  })
   const { isAccessible, isNameOnly } = useFeatureFlags()
 
   const ALL_STEPS: Step[] = useMemo(() => [
@@ -87,6 +95,8 @@ export default function SetupChecklist({ status }: Props) {
   const doneCount = STEPS.filter((s) => status[s.key]).length
   const allDone = doneCount === STEPS.length
 
+  if (allDone && dismissed) return null
+
   if (allDone) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4">
@@ -109,6 +119,15 @@ export default function SetupChecklist({ status }: Props) {
               </svg>
             </button>
           </div>
+          <button
+            onClick={() => { localStorage.setItem(DISMISSED_KEY, String(Date.now())); setDismissed(true) }}
+            className="text-gray-400 hover:text-gray-600 flex-shrink-0 -mt-0.5"
+            aria-label="Dismiss"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       </div>
     )

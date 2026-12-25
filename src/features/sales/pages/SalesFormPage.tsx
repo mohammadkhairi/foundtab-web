@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
@@ -142,11 +142,12 @@ function FieldsForm({
 
 export default function SalesFormPage() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { refreshToken } = useAuth()
   const t = useT()
   const queryClient = useQueryClient()
 
-  const [tab, setTab] = useState<Tab>('scan')
+  const [tab, setTab] = useState<Tab>(pathname.includes('/scan') ? 'scan' : 'manual')
   const [manualFields, setManualFields] = useState<Fields>(emptyFields())
   const [scanFields, setScanFields] = useState<Fields>(emptyFields())
   const [scanPhase, setScanPhase] = useState<ScanPhase>('upload')

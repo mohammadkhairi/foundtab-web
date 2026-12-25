@@ -22,6 +22,18 @@ type CatalogueItem = {
   quantity: number
 }
 
+type OrderForDate = {
+  id: string
+  customerName: string | null
+  customerPhone: string | null
+  customerAddress: string | null
+  fulfillmentDate: string | null
+  totalAmount: string | null
+  amountPaid: string | null
+  createdAt: string
+  status: string
+}
+
 type QueueData = {
   products: ProductSummary[]
   catalogueItems: CatalogueItem[]
@@ -57,12 +69,19 @@ export default function ProductionQueuePage() {
   const { isProductRecords } = useFeatureFlags()
   const [date, setDate] = useState(todayISO())
   const [search, setSearch] = useState('')
+  const [showOrders, setShowOrders] = useState(false)
   const printRef = useRef<HTMLDivElement>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['production-queue', date],
     queryFn: () => apiFetch<QueueData>(`/api/v1/productions/queue?date=${date}`, { token }),
     enabled: !!token,
+  })
+
+  const { data: ordersData } = useQuery({
+    queryKey: ['orders-by-date', date],
+    queryFn: () => apiFetch<{ items: OrderForDate[] }>(`/api/v1/orders?fulfillmentDate=${date}&pageSize=100`, { token }),
+    enabled: !!token && showOrders,
   })
 
   function handlePrint() {
@@ -180,13 +199,69 @@ export default function ProductionQueuePage() {
         {isLoading && <LoadingSpinner />}
         {isError && <ErrorState onRetry={() => void refetch()} />}
 
+        {/* Orders for this date */}
+        <section>
+          <button
+            type="button"
+            onClick={() => setShowOrders((v) => !v)}
+            className="flex items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800 print:hidden"
+          >
+            <svg className={`w-4 h-4 transition-transform ${showOrders ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+            Orders for {date}
+          </button>
+          {showOrders && (
+            <div className="mt-3 space-y-2">
+              {(!ordersData || ordersData.items.length === 0) && (
+                <p className="text-sm text-gray-400">No orders for this date.</p>
+              )}
+              {ordersData?.items.map((order) => {
+                const total = order.totalAmount ? parseFloat(order.totalAmount) : null
+                const paid = order.amountPaid ? parseFloat(order.amountPaid) : null
+                const balance = total !== null ? total - (paid ?? 0) : null
+                const timeStr = new Date(order.createdAt).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })
+                return (
+                  <button
+                    key={order.id}
+                    type="button"
+                    onClick={() => navigate(`/orders/${order.id}`)}
+                    className="w-full text-left bg-white rounded-2xl border border-gray-100 shadow-card p-4 hover:border-brand-300 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-gray-900">{order.customerName ?? '—'}</p>
+                        {order.customerAddress && (
+                          <p className="text-xs text-gray-500 mt-0.5 truncate">{order.customerAddress}</p>
+                        )}
+                        <p className="text-xs text-gray-400 mt-0.5">Received {timeStr}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {total !== null && (
+                          <p className="text-sm font-semibold text-gray-900">RM {total.toFixed(2)}</p>
+                        )}
+                        {balance !== null && balance > 0 && (
+                          <p className="text-xs text-amber-600 font-medium mt-0.5">Balance: RM {balance.toFixed(2)}</p>
+                        )}
+                        {balance !== null && balance <= 0 && (
+                          <p className="text-xs text-emerald-600 font-medium mt-0.5">Paid</p>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
         {!isLoading && !isError && !hasData && (
           <div className="text-center py-16 text-gray-400">
             <p className="text-sm">No active orders for {date}</p>
           </div>
         )}
 
-        {!isLoading && !isError && hasData && products.length === 0 && catalogueItems.length === 0 && (
+        {!isLoading && !isError && hasData && q && products.length === 0 && catalogueItems.length === 0 && (
           <div className="text-center py-16 text-gray-400">
             <p className="text-sm">No items match "{search}"</p>
           </div>

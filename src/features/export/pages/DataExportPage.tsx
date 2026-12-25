@@ -4,12 +4,12 @@ import { useAuth } from '../../../hooks/useAuth'
 import { useT } from '../../../hooks/useT'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
-type ExportType = 'purchases' | 'stock-movements' | 'orders' | 'productions'
+type ExportType = 'purchases' | 'sales' | 'stock-movements' | 'orders' | 'productions'
 
 type ExportOption = {
   type: ExportType
-  labelKey: 'export_purchases' | 'export_orders' | 'export_stockMovements' | 'export_productions'
-  descKey: 'export_purchasesDesc' | 'export_stockMovementsDesc' | 'export_ordersDesc' | 'export_productionsDesc'
+  labelKey: 'export_purchases' | 'export_sales' | 'export_orders' | 'export_stockMovements' | 'export_productions'
+  descKey: 'export_purchasesDesc' | 'export_salesDesc' | 'export_stockMovementsDesc' | 'export_ordersDesc' | 'export_productionsDesc'
 }
 
 type DateRange = {
@@ -32,6 +32,7 @@ export default function DataExportPage() {
 
   const EXPORT_OPTIONS: ExportOption[] = useMemo(() => [
     { type: 'purchases', labelKey: 'export_purchases', descKey: 'export_purchasesDesc' },
+    { type: 'sales', labelKey: 'export_sales', descKey: 'export_salesDesc' },
     ...(isAccessible('rawMaterials') ? [{ type: 'stock-movements' as ExportType, labelKey: 'export_stockMovements' as const, descKey: 'export_stockMovementsDesc' as const }] : []),
     { type: 'orders', labelKey: 'export_orders', descKey: 'export_ordersDesc' },
     ...(!isNameOnly() ? [{ type: 'productions' as ExportType, labelKey: 'export_productions' as const, descKey: 'export_productionsDesc' as const }] : []),
