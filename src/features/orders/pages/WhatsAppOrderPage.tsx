@@ -43,6 +43,7 @@ export default function WhatsAppOrderPage() {
   const [parsed, setParsed] = useState<ParsedOrder | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [savedOrder, setSavedOrder] = useState<{ id: string; customerName: string; total: number | null; balance: number | null } | null>(null)
 
   // Editable fields
   const [customerName, setCustomerName] = useState('')
@@ -50,6 +51,8 @@ export default function WhatsAppOrderPage() {
   const [deliveryDate, setDeliveryDate] = useState('')
   const [notes, setNotes] = useState('')
   const [items, setItems] = useState<EditableItem[]>([])
+  const [amountPaid, setAmountPaid] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('')
 
   // Product linking
   const [products, setProducts] = useState<Product[]>([])
@@ -158,6 +161,8 @@ export default function WhatsAppOrderPage() {
     if (!freshToken) return
     setSaving(true)
     setError(null)
+    const totalAmount = parsed.totalAmount ?? undefined
+    const paidNum = amountPaid !== '' ? parseFloat(amountPaid) : undefined
     try {
       const created = await apiFetch<{ id: string }>('/api/v1/orders', {
         method: 'POST',
@@ -166,7 +171,9 @@ export default function WhatsAppOrderPage() {
           customerPhone: customerPhone || undefined,
           notes: notes || undefined,
           fulfillmentDate: deliveryDate || undefined,
-          totalAmount: parsed.totalAmount ?? undefined,
+          totalAmount,
+          amountPaid: paidNum,
+          paymentMethod: paymentMethod || undefined,
           channel: 'WHATSAPP',
           whatsappRawText: message,
           items: items.map((item) => ({
@@ -180,7 +187,8 @@ export default function WhatsAppOrderPage() {
         }),
         token: freshToken,
       })
-      navigate(`/orders/${created.id}`)
+      const balance = totalAmount !== undefined && paidNum !== undefined ? totalAmount - paidNum : null
+      setSavedOrder({ id: created.id, customerName, total: totalAmount ?? null, balance })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('orders_errorSaveOrder'))
     } finally {
@@ -400,6 +408,40 @@ export default function WhatsAppOrderPage() {
               )}
             </div>
 
+            {/* Payment */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
+              <p className="text-xs font-medium text-gray-600 mb-1">Payment received</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Amount paid (RM)</label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Method</label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  >
+                    <option value="">—</option>
+                    <option value="CASH">Cash</option>
+                    <option value="ONLINE">Online</option>
+                    <option value="TRANSFER">Transfer</option>
+                    <option value="CARD">Card</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <div className="flex gap-3">
@@ -420,6 +462,58 @@ export default function WhatsAppOrderPage() {
           </>
         )}
       </div>
+
+      {/* Success sheet */}
+      {savedOrder && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40">
+          <div className="bg-white rounded-t-2xl w-full max-w-sm p-6 space-y-4">
+            <div className="text-center space-y-1">
+              <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+                <svg className="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <p className="text-base font-semibold text-gray-900">Order saved!</p>
+              {savedOrder.customerName && (
+                <p className="text-sm text-gray-500">{savedOrder.customerName}</p>
+              )}
+            </div>
+            {(savedOrder.total !== null || savedOrder.balance !== null) && (
+              <div className="bg-gray-50 rounded-xl p-3 space-y-1">
+                {savedOrder.total !== null && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Total</span>
+                    <span className="font-medium text-gray-900">RM {savedOrder.total.toFixed(2)}</span>
+                  </div>
+                )}
+                {savedOrder.balance !== null && savedOrder.balance > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Balance due</span>
+                    <span className="font-semibold text-amber-600">RM {savedOrder.balance.toFixed(2)}</span>
+                  </div>
+                )}
+                {savedOrder.balance !== null && savedOrder.balance <= 0 && (
+                  <p className="text-sm text-emerald-600 font-medium text-center">✓ Fully paid</p>
+                )}
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                onClick={() => navigate('/orders')}
+                className="flex-1 border border-gray-300 text-gray-700 font-medium py-2.5 rounded-xl text-sm"
+              >
+                Done
+              </button>
+              <button
+                onClick={() => navigate(`/orders/${savedOrder.id}`)}
+                className="flex-1 bg-brand-500 text-white font-semibold py-2.5 rounded-xl text-sm"
+              >
+                View order
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick-create product modal */}
       {createModalIdx !== null && (

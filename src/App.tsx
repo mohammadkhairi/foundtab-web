@@ -13,6 +13,7 @@ import RawMaterialFormPage from './features/rawMaterials/pages/RawMaterialFormPa
 import PurchaseListPage from './features/purchases/pages/PurchaseListPage'
 import PurchaseFormPage from './features/purchases/pages/PurchaseFormPage'
 import PurchaseDetailPage from './features/purchases/pages/PurchaseDetailPage'
+import PurchaseEditPage from './features/purchases/pages/PurchaseEditPage'
 import OcrReviewPage from './features/purchases/pages/OcrReviewPage'
 import ProductListPage from './features/products/pages/ProductListPage'
 import ProductFormPage from './features/products/pages/ProductFormPage'
@@ -117,6 +118,7 @@ export default function App() {
       <Route path="/purchases" element={<ProtectedShell><ModuleGate moduleKey="purchases"><PurchaseListPage /></ModuleGate></ProtectedShell>} />
       <Route path="/purchases/scan" element={<ProtectedShell><ModuleGate moduleKey="purchases"><OcrReviewPage /></ModuleGate></ProtectedShell>} />
       <Route path="/purchases/new" element={<ProtectedShell><ModuleGate moduleKey="purchases"><PurchaseFormPage /></ModuleGate></ProtectedShell>} />
+      <Route path="/purchases/:id/edit" element={<ProtectedShell><ModuleGate moduleKey="purchases"><PurchaseEditPage /></ModuleGate></ProtectedShell>} />
       <Route path="/purchases/:id" element={<ProtectedShell><ModuleGate moduleKey="purchases"><PurchaseDetailPage /></ModuleGate></ProtectedShell>} />
 
       {/* Products */}

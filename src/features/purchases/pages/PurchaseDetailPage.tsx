@@ -216,26 +216,30 @@ export default function PurchaseDetailPage() {
       )}
 
       {/* Action bar */}
-      {isDraft && (
-        <div className="fixed bottom-0 left-0 right-0 md:static md:mt-4 md:max-w-4xl md:mx-0 md:px-8 z-30 md:z-auto bg-white border-t border-gray-200 md:border-0 md:bg-transparent p-4 space-y-2 md:pb-8">
-          {canUseFeature('purchases.stock_update') && (
-            <button
-              onClick={() => void handleSubmit()}
-              disabled={submitting}
-              className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
-            >
-              {submitting ? t('common_saving') : t('purchases_submitButton')}
-            </button>
-          )}
+      <div className="fixed bottom-0 left-0 right-0 md:static md:mt-4 md:max-w-4xl md:mx-0 md:px-8 z-30 md:z-auto bg-white border-t border-gray-200 md:border-0 md:bg-transparent p-4 space-y-2 md:pb-8">
+        {isDraft && canUseFeature('purchases.stock_update') && (
           <button
-            onClick={() => setShowDeleteDialog(true)}
-            disabled={deleting}
-            className="w-full text-red-500 font-medium py-2 text-sm disabled:opacity-60"
+            onClick={() => void handleSubmit()}
+            disabled={submitting}
+            className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
           >
-            {t('purchases_deleteButton')}
+            {submitting ? t('common_saving') : t('purchases_submitButton')}
           </button>
-        </div>
-      )}
+        )}
+        <button
+          onClick={() => navigate(`/purchases/${id}/edit`)}
+          className="w-full border border-gray-300 text-gray-700 font-medium py-2.5 rounded-xl text-sm hover:bg-gray-50 transition-colors"
+        >
+          Edit
+        </button>
+        <button
+          onClick={() => setShowDeleteDialog(true)}
+          disabled={deleting}
+          className="w-full text-red-500 font-medium py-2 text-sm disabled:opacity-60"
+        >
+          {t('purchases_deleteButton')}
+        </button>
+      </div>
     </div>
   )
 }

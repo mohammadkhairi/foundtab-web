@@ -139,16 +139,17 @@ export default function OcrReviewPage() {
     })
   }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, saveDraftToDb])
 
-  // Recalculate total from selected items when in simple confirm mode (no material tracking)
+  // Only fill totalAmount from item sum if OCR didn't extract a total
   useEffect(() => {
     if (phase !== 'confirm' || canTrackMaterials) return
+    if (fields.totalAmount) return
     const total = reviewItems
       .filter((i) => !i.skipped && !isFeeItem(i.itemName))
       .reduce((sum, i) => sum + (i.totalPrice ?? 0), 0)
     if (total > 0) {
       setFields((prev) => ({ ...prev, totalAmount: total.toFixed(2) }))
     }
-  }, [reviewItems, phase, canTrackMaterials])
+  }, [phase, canTrackMaterials])
 
   // Derived item categories
   const feeItems = reviewItems.filter((i) => isFeeItem(i.itemName))
@@ -955,9 +956,12 @@ export default function OcrReviewPage() {
                   <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
                   <input
                     type="number"
-                    readOnly
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
                     value={fields.totalAmount}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-600 cursor-not-allowed"
+                    onChange={updateField('totalAmount')}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </div>
