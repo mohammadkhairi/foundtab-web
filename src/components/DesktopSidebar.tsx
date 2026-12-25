@@ -6,6 +6,7 @@ import { useT } from '../hooks/useT'
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext'
 import { usePWAInstall } from '../hooks/usePWAInstall'
 import IosInstallSheet from '../features/pwa/components/IosInstallSheet'
+import AndroidManualInstallSheet from '../features/pwa/components/AndroidManualInstallSheet'
 
 function HomeIcon() {
   return (
@@ -164,10 +165,12 @@ export default function DesktopSidebar() {
   const { isAccessible, isLocked, isNameOnly } = useFeatureFlags()
   const pwa = usePWAInstall()
   const [showIosSheet, setShowIosSheet] = useState(false)
+  const [showAndroidSheet, setShowAndroidSheet] = useState(false)
 
   function handleInstallClick() {
     if (pwa.type === 'android') void pwa.install()
     else if (pwa.type === 'ios') setShowIosSheet(true)
+    else if (pwa.type === 'android-manual') setShowAndroidSheet(true)
   }
 
   const NAV_GROUPS: NavGroup[] = [
@@ -282,6 +285,7 @@ export default function DesktopSidebar() {
       </nav>
 
       {showIosSheet && <IosInstallSheet onClose={() => setShowIosSheet(false)} />}
+      {showAndroidSheet && <AndroidManualInstallSheet onClose={() => setShowAndroidSheet(false)} />}
       {/* Install + Sign out */}
       <div className="px-3 py-4 border-t border-brand-900 space-y-0.5">
         {pwa.type !== 'installed' && pwa.type !== 'unsupported' && (
