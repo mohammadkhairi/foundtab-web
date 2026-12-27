@@ -39,7 +39,14 @@ export default function PurchaseFormPage() {
 
   function updateItem(idx: number, field: keyof LineItem) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
-      setItems((prev) => prev.map((it, i) => i === idx ? { ...it, [field]: e.target.value } : it))
+      setItems((prev) => {
+        const updated = prev.map((it, i) => i === idx ? { ...it, [field]: e.target.value } : it)
+        const newTotal = updated.reduce((sum, it) => {
+          return sum + (parseFloat(it.quantity) || 0) * (parseFloat(it.pricePerUnit) || 0)
+        }, 0)
+        if (newTotal > 0) setForm((f) => ({ ...f, totalAmount: newTotal.toFixed(2) }))
+        return updated
+      })
     }
   }
 
@@ -67,13 +74,13 @@ export default function PurchaseFormPage() {
         body: JSON.stringify({
           supplierName: form.supplierName.trim() || undefined,
           receiptDate: form.receiptDate || undefined,
-          totalAmount: parseFloat(form.totalAmount),
+          totalAmount: Math.round(parseFloat(form.totalAmount) * 100),
           notes: form.notes.trim() || undefined,
           items: filledItems.map((it) => ({
             rawMaterialName: it.rawMaterialName.trim(),
             quantity: parseFloat(it.quantity) || 0,
             purchaseUnit: it.purchaseUnit.trim() || 'unit',
-            pricePerUnit: it.pricePerUnit !== '' ? parseFloat(it.pricePerUnit) : undefined,
+            pricePerUnit: it.pricePerUnit !== '' ? Math.round(parseFloat(it.pricePerUnit) * 100) : undefined,
           })),
         }),
         token: freshToken,
@@ -104,7 +111,7 @@ export default function PurchaseFormPage() {
         </div>
       </header>
 
-      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      <form onSubmit={handleSubmit} className="p-4 md:px-8 md:py-6 md:max-w-lg mx-auto space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="supplier">
             {t('purchases_supplier')} <span className="text-gray-400">({t('common_optional')})</span>
@@ -138,10 +145,8 @@ export default function PurchaseFormPage() {
           </label>
           <input
             id="amount"
-            type="number"
+            type="text"
             inputMode="decimal"
-            min="0"
-            step="0.01"
             value={form.totalAmount}
             onChange={updateField('totalAmount')}
             placeholder="0.00"

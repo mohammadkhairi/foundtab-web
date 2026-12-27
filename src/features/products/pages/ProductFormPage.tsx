@@ -19,7 +19,7 @@ type Product = {
   id: string
   name: string
   sku: string | null
-  salePrice: string | null
+  salePrice: number | null
   unit: string
   imageUrl: string | null
   expiryDate: string | null
@@ -66,7 +66,7 @@ export default function ProductFormPage() {
         setForm({
           name: p.name,
           sku: p.sku ?? '',
-          salePrice: p.salePrice !== null ? String(p.salePrice) : '',
+          salePrice: p.salePrice !== null ? (p.salePrice / 100).toFixed(2) : '',
           finishedGoodsUnit: p.unit,
         })
         if (p.imageUrl) {
@@ -162,7 +162,7 @@ export default function ProductFormPage() {
     const payload = {
       name: form.name.trim(),
       sku: form.sku.trim() || null,
-      salePrice: form.salePrice !== '' ? parseFloat(form.salePrice) : null,
+      salePrice: form.salePrice !== '' ? Math.round(parseFloat(form.salePrice) * 100) : null,
       unit: form.finishedGoodsUnit.trim() || 'pcs',
       ...(imageUrl !== null ? { imageUrl } : {}),
       expiryDate: expiryDate ? new Date(expiryDate).toISOString() : null,

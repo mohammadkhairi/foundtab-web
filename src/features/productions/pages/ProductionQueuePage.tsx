@@ -29,8 +29,9 @@ type OrderForDate = {
   customerPhone: string | null
   customerAddress: string | null
   fulfillmentDate: string | null
-  totalAmount: string | null
-  amountPaid: string | null
+  totalAmount: number | null
+  amountPaid: number | null
+  notes: string | null
   createdAt: string
   status: string
 }
@@ -89,6 +90,61 @@ export default function ProductionQueuePage() {
     window.print()
   }
 
+  function downloadCSV() {
+    const orderMap = new Map((ordersData?.items ?? []).map((o) => [o.id, o]))
+
+    const headers = [
+      'No.',
+      'Customer',
+      'Product Code',
+      'Quantity',
+      'Pickup Date',
+      'Pickup Time',
+      'Pickup Point',
+      'Note',
+      'Customer Phone Number',
+      'Pickup Address',
+    ]
+
+    function csvCell(val: string | null | undefined): string {
+      const s = val ?? ''
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) return `"${s.replace(/"/g, '""')}"`
+      return s
+    }
+
+    function fmtDate(d: string | null): string {
+      if (!d) return ''
+      const [y, m, day] = d.split('-')
+      return `${day}/${m}/${y}`
+    }
+
+    const rows = rawCatalogueItems.map((item, idx) => {
+      const order = orderMap.get(item.orderId)
+      const pickupPoint = order?.customerAddress?.trim() ? 'Delivery to Customer' : 'Pickup at HQ'
+      return [
+        String(idx + 1),
+        item.customerName ?? '',
+        item.itemName,
+        String(item.quantity),
+        fmtDate(order?.fulfillmentDate ?? null),
+        '',
+        pickupPoint,
+        order?.notes ?? '',
+        order?.customerPhone ?? '',
+        order?.customerAddress ?? '- -',
+      ].map(csvCell).join(',')
+    })
+
+    const csv = [headers.map(csvCell).join(','), ...rows].join('\r\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `ORDER SUMMARY FROM DATE - ${date} to date ${date}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const q = search.trim().toLowerCase()
   const productRecordsMode = isProductRecords()
 
@@ -129,13 +185,24 @@ export default function ProductionQueuePage() {
             </button>
             <h1 className="text-base font-semibold text-gray-900">{t('nav_production')}</h1>
           </div>
-          <button
-            onClick={handlePrint}
-            className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700"
-            aria-label={t('common_print')}
-          >
-            <PrintIcon />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={downloadCSV}
+              className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700"
+              aria-label="Download CSV"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            </button>
+            <button
+              onClick={handlePrint}
+              className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700"
+              aria-label={t('common_print')}
+            >
+              <PrintIcon />
+            </button>
+          </div>
         </div>
         <div className="mt-2 flex gap-2">
           <input
@@ -189,6 +256,15 @@ export default function ProductionQueuePage() {
           </button>
         )}
         <button
+          onClick={downloadCSV}
+          className="flex items-center gap-1.5 text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          CSV
+        </button>
+        <button
           onClick={handlePrint}
           className="flex items-center gap-1.5 text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition-colors"
         >
@@ -212,8 +288,8 @@ export default function ProductionQueuePage() {
             <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('productions_ordersForDate').replace('{date}', date)}</h2>
             <div className="space-y-2">
               {ordersData?.items.map((order) => {
-                const total = order.totalAmount ? parseFloat(order.totalAmount) : null
-                const paid = order.amountPaid ? parseFloat(order.amountPaid) : null
+                const total = order.totalAmount != null ? order.totalAmount / 100 : null
+                const paid = order.amountPaid != null ? order.amountPaid / 100 : null
                 const balance = total !== null ? total - (paid ?? 0) : null
                 const timeStr = new Date(order.createdAt).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })
                 return (

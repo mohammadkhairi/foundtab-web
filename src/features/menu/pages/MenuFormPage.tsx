@@ -7,8 +7,8 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import { useT } from '../../../hooks/useT'
 import type { Product as BaseProduct } from '../../../types'
 
-// salePrice is always a string here (not null) because only active products with prices are shown
-type Product = BaseProduct & { salePrice: string }
+// salePrice is always a number here (not null) because only active products with prices are shown
+type Product = BaseProduct & { salePrice: number }
 type ComponentLine = { productId: string; name: string; quantity: string; unit: string }
 
 const BackArrow = () => (
@@ -46,11 +46,11 @@ export default function MenuFormPage() {
   useEffect(() => {
     if (!isEdit || !token) return
     const productMap = new Map((productsData?.items ?? []).map((p) => [p.id, p]))
-    void apiFetch<{ id: string; name: string; sku?: string | null; price: string; expiryDurationDays?: number | null; components: Array<{ productId: string; quantity: string }> }>(`/api/v1/menu/${id}`, { token })
+    void apiFetch<{ id: string; name: string; sku?: string | null; price: number; expiryDurationDays?: number | null; components: Array<{ productId: string; quantity: string }> }>(`/api/v1/menu/${id}`, { token })
       .then((item) => {
         setName(item.name)
         setSku(item.sku ?? '')
-        setPrice(item.price)
+        setPrice((item.price / 100).toFixed(2))
         if (item.expiryDurationDays != null) setExpiryDurationDays(String(item.expiryDurationDays))
         setComponents(item.components.map((c) => ({
           productId: c.productId,
@@ -78,7 +78,7 @@ export default function MenuFormPage() {
     setComponents((prev) => [...prev, { productId: prod.id, name: prod.name, quantity: '1', unit: prod.unit }])
     setShowPicker(false); setSearch('')
     // Auto-suggest price if not set
-    if (!price && prod.salePrice) setPrice(prod.salePrice)
+    if (!price && prod.salePrice) setPrice((prod.salePrice / 100).toFixed(2))
   }
 
   function typeLabel() {
@@ -101,7 +101,7 @@ export default function MenuFormPage() {
       const payload = {
         name: name.trim(),
         sku: sku.trim() || null,
-        price: parseFloat(price),
+        price: Math.round(parseFloat(price) * 100),
         components: components.map((c) => ({ productId: c.productId, quantity: parseFloat(c.quantity) || 1 })),
         expiryDurationDays: expiryDurationDays !== '' ? parseInt(expiryDurationDays) : null,
       }

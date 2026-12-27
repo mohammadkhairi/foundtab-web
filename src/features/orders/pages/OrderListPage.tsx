@@ -10,6 +10,7 @@ import EmptyState from '../../../components/EmptyState'
 import ErrorState from '../../../components/ErrorState'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import Pagination from '../../../components/Pagination'
+import AddDropdown from '../../../components/AddDropdown'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
@@ -127,24 +128,14 @@ export default function OrderListPage() {
             </button>
             <h1 className="text-base font-semibold text-gray-900" data-tour="order-list">{t('orders_title')}</h1>
           </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              data-tour="order-whatsapp"
-              onClick={() => navigate('/orders/whatsapp')}
-              className="text-xs text-green-600 border border-green-300 px-3 py-1.5 rounded-full font-medium"
-            >
-              {t('orders_whatsapp')}
-            </button>
-            <button
-              onClick={() => navigate('/orders/new')}
-              className="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center shrink-0"
-              aria-label={t('orders_add')}
-            >
-              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            </button>
-          </div>
+          <AddDropdown
+            data-tour="order-whatsapp"
+            label={t('common_add')}
+            options={[
+              { label: t('orders_add'), onClick: () => navigate('/orders/new') },
+              { label: t('orders_whatsapp'), onClick: () => navigate('/orders/whatsapp') },
+            ]}
+          />
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
           {filters.map((f) => (
@@ -191,19 +182,14 @@ export default function OrderListPage() {
             </button>
           ))}
         </div>
-        <button
+        <AddDropdown
           data-tour="order-whatsapp"
-          onClick={() => navigate('/orders/whatsapp')}
-          className="text-sm text-green-600 border border-green-300 px-3 py-1.5 rounded-lg font-medium hover:bg-green-50 transition-colors"
-        >
-          {t('orders_whatsapp')}
-        </button>
-        <button
-          onClick={() => navigate('/orders/new')}
-          className="bg-brand-500 text-white text-sm font-medium px-4 py-1.5 rounded-lg hover:bg-brand-600 transition-colors"
-        >
-          + {t('orders_add')}
-        </button>
+          label={t('common_add')}
+          options={[
+            { label: t('orders_add'), onClick: () => navigate('/orders/new') },
+            { label: t('orders_whatsapp'), onClick: () => navigate('/orders/whatsapp') },
+          ]}
+        />
       </header>
 
 
@@ -274,7 +260,7 @@ export default function OrderListPage() {
                           </span>
                         </div>
                         {order.totalAmount !== null && (
-                          <p className="text-xs font-semibold text-gray-800">RM {parseFloat(order.totalAmount).toFixed(2)}</p>
+                          <p className="text-xs font-semibold text-gray-800">RM {(order.totalAmount / 100).toFixed(2)}</p>
                         )}
                       </div>
                     </div>
@@ -350,7 +336,7 @@ export default function OrderListPage() {
                         {order.itemCount ?? '—'}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">
-                        {order.totalAmount !== null ? `RM ${parseFloat(order.totalAmount).toFixed(2)}` : '—'}
+                        {order.totalAmount !== null ? `RM ${(order.totalAmount / 100).toFixed(2)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-gray-400 text-xs whitespace-nowrap">{formatDate(order.createdAt)}</td>
                     </tr>

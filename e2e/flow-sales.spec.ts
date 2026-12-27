@@ -25,8 +25,8 @@ test.describe('Sales flows', () => {
         customerName,
         customerPhone: '0123456789',
         channel: 'MANUAL',
-        items: [{ itemType: 'CATALOGUE', itemName: 'Test Product', quantity: 1, pricePerUnit: 25.00, totalPrice: 25.00 }],
-        totalAmount: 25.00,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Test Product', quantity: 1, pricePerUnit: 2500, totalPrice: 2500 }],
+        totalAmount: 2500,
       },
     })
     expect(orderResp.status()).toBe(201)
@@ -49,8 +49,8 @@ test.describe('Sales flows', () => {
         customerName: `E2E Status Flow ${Date.now()}`,
         customerPhone: '0123456789',
         channel: 'MANUAL',
-        items: [{ itemType: 'CATALOGUE', itemName: 'Flow Test Item', quantity: 1, pricePerUnit: 10, totalPrice: 10 }],
-        totalAmount: 10,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Flow Test Item', quantity: 1, pricePerUnit: 1000, totalPrice: 1000 }],
+        totalAmount: 1000,
       },
     })
     expect(orderResp.status()).toBe(201)
@@ -103,10 +103,10 @@ test.describe('Sales flows', () => {
           productId: product.id,
           itemName: product.name,
           quantity: 1,
-          pricePerUnit: 20,
-          totalPrice: 20,
+          pricePerUnit: 2000,
+          totalPrice: 2000,
         }],
-        totalAmount: 20,
+        totalAmount: 2000,
       },
     })
     expect(orderResp.status()).toBe(201)
@@ -150,10 +150,10 @@ test.describe('Sales flows', () => {
         customerPhone: '0123456789',
         customerAddress: 'No 1, Jalan Test, 50000 KL',
         paymentMethod: 'TRANSFER',
-        amountPaid: 25.00,
+        amountPaid: 2500,
         channel: 'MANUAL',
-        items: [{ itemType: 'CATALOGUE', itemName: 'Detail Item', quantity: 1, pricePerUnit: 25, totalPrice: 25 }],
-        totalAmount: 25.00,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Detail Item', quantity: 1, pricePerUnit: 2500, totalPrice: 2500 }],
+        totalAmount: 2500,
       },
     })
     expect(orderResp.status()).toBe(201)

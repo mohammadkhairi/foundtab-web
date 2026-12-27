@@ -164,8 +164,8 @@ export default function WhatsAppOrderPage() {
     if (!freshToken) return
     setSaving(true)
     setError(null)
-    const totalAmount = parsed.totalAmount ?? undefined
-    const paidNum = amountPaid !== '' ? parseFloat(amountPaid) : undefined
+    const totalAmountRm = parsed.totalAmount ?? undefined
+    const paidRm = amountPaid !== '' ? parseFloat(amountPaid) : undefined
     try {
       const created = await apiFetch<{ id: string }>('/api/v1/orders', {
         method: 'POST',
@@ -175,24 +175,24 @@ export default function WhatsAppOrderPage() {
           customerAddress: customerAddress || undefined,
           notes: notes || undefined,
           fulfillmentDate: deliveryDate || undefined,
-          totalAmount,
-          amountPaid: paidNum,
+          totalAmount: totalAmountRm != null ? Math.round(totalAmountRm * 100) : undefined,
+          amountPaid: paidRm != null ? Math.round(paidRm * 100) : undefined,
           paymentMethod: paymentMethod || undefined,
           channel: 'WHATSAPP',
           whatsappRawText: message,
           items: items.map((item) => ({
             itemName: item.itemName,
             quantity: Number(item.quantity),
-            pricePerUnit: Number(item.pricePerUnit ?? 0),
-            totalPrice: Number(item.totalPrice ?? 0),
+            pricePerUnit: Math.round(Number(item.pricePerUnit ?? 0) * 100),
+            totalPrice: Math.round(Number(item.totalPrice ?? 0) * 100),
             itemType: item.productId ? 'PRODUCT' : 'CATALOGUE',
             productId: item.productId ?? undefined,
           })),
         }),
         token: freshToken,
       })
-      const balance = totalAmount !== undefined && paidNum !== undefined ? totalAmount - paidNum : null
-      setSavedOrder({ id: created.id, customerName, total: totalAmount ?? null, balance })
+      const balance = totalAmountRm !== undefined && paidRm !== undefined ? totalAmountRm - paidRm : null
+      setSavedOrder({ id: created.id, customerName, total: totalAmountRm ?? null, balance })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('orders_errorSaveOrder'))
     } finally {

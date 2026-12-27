@@ -99,7 +99,7 @@ export default function MenuListPage() {
                       {typeLabel(item.components)} · {item.components.length} product{item.components.length !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-gray-900">RM {parseFloat(item.price).toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-gray-900">RM {(item.price / 100).toFixed(2)}</p>
                 </div>
               </button>
             ))

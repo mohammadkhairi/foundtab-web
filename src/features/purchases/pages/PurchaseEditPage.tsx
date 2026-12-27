@@ -25,7 +25,7 @@ type PurchaseDetail = {
   id: string
   supplierName: string | null
   receiptDate: string | null
-  totalAmount: string | null
+  totalAmount: number | null
   notes: string | null
   status: string
   items: Array<{
@@ -33,7 +33,7 @@ type PurchaseDetail = {
     rawMaterialName: string
     quantity: string
     purchaseUnit: string
-    pricePerUnit: string | null
+    pricePerUnit: number | null
   }>
 }
 
@@ -61,7 +61,7 @@ export default function PurchaseEditPage() {
     setForm({
       supplierName: purchase.supplierName ?? '',
       receiptDate: purchase.receiptDate ? purchase.receiptDate.slice(0, 10) : '',
-      totalAmount: purchase.totalAmount ? parseFloat(purchase.totalAmount).toString() : '',
+      totalAmount: purchase.totalAmount != null ? (purchase.totalAmount / 100).toFixed(2) : '',
       notes: purchase.notes ?? '',
     })
     setItems(
@@ -70,7 +70,7 @@ export default function PurchaseEditPage() {
             rawMaterialName: it.rawMaterialName,
             quantity: it.quantity,
             purchaseUnit: it.purchaseUnit,
-            pricePerUnit: it.pricePerUnit ?? '',
+            pricePerUnit: it.pricePerUnit != null ? (it.pricePerUnit / 100).toFixed(2) : '',
           }))
         : [{ rawMaterialName: '', quantity: '', purchaseUnit: 'kg', pricePerUnit: '' }],
     )
@@ -85,7 +85,14 @@ export default function PurchaseEditPage() {
 
   function updateItem(idx: number, field: keyof LineItem) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
-      setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, [field]: e.target.value } : it)))
+      setItems((prev) => {
+        const updated = prev.map((it, i) => i === idx ? { ...it, [field]: e.target.value } : it)
+        const newTotal = updated.reduce((sum, it) => {
+          return sum + (parseFloat(it.quantity) || 0) * (parseFloat(it.pricePerUnit) || 0)
+        }, 0)
+        if (newTotal > 0) setForm((f) => ({ ...f, totalAmount: newTotal.toFixed(2) }))
+        return updated
+      })
     }
   }
 
@@ -113,13 +120,13 @@ export default function PurchaseEditPage() {
         body: JSON.stringify({
           supplierName: form.supplierName.trim() || undefined,
           receiptDate: form.receiptDate || undefined,
-          totalAmount: parseFloat(form.totalAmount),
+          totalAmount: Math.round(parseFloat(form.totalAmount) * 100),
           notes: form.notes.trim() || undefined,
           items: filledItems.map((it) => ({
             rawMaterialName: it.rawMaterialName.trim(),
             quantity: parseFloat(it.quantity) || 0,
             purchaseUnit: it.purchaseUnit.trim() || 'unit',
-            pricePerUnit: it.pricePerUnit !== '' ? parseFloat(it.pricePerUnit) : undefined,
+            pricePerUnit: it.pricePerUnit !== '' ? Math.round(parseFloat(it.pricePerUnit) * 100) : undefined,
           })),
         }),
         token: freshToken,
@@ -150,7 +157,7 @@ export default function PurchaseEditPage() {
         </div>
       </header>
 
-      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      <form onSubmit={handleSubmit} className="p-4 md:px-8 md:py-6 md:max-w-lg mx-auto space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="supplier">
             {t('purchases_supplier')} <span className="text-gray-400">({t('common_optional')})</span>
@@ -184,10 +191,8 @@ export default function PurchaseEditPage() {
           </label>
           <input
             id="amount"
-            type="number"
+            type="text"
             inputMode="decimal"
-            min="0"
-            step="0.01"
             value={form.totalAmount}
             onChange={updateField('totalAmount')}
             placeholder="0.00"

@@ -155,7 +155,6 @@ export default function SalesFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const cameraRef = useRef<HTMLInputElement>(null)
 
   async function handleSave(fields: Fields, source: 'MANUAL' | 'SCAN') {
     const freshToken = await refreshToken()
@@ -167,12 +166,12 @@ export default function SalesFormPage() {
         saleDate: fields.saleDate,
         source,
       }
-      if (fields.grossSales) payload.grossSales = parseFloat(fields.grossSales)
-      if (fields.netSales) payload.netSales = parseFloat(fields.netSales)
-      if (fields.cashAmount) payload.cashAmount = parseFloat(fields.cashAmount)
-      if (fields.cardAmount) payload.cardAmount = parseFloat(fields.cardAmount)
-      if (fields.refunds) payload.refunds = parseFloat(fields.refunds)
-      if (fields.discounts) payload.discounts = parseFloat(fields.discounts)
+      if (fields.grossSales) payload.grossSales = Math.round(parseFloat(fields.grossSales) * 100)
+      if (fields.netSales) payload.netSales = Math.round(parseFloat(fields.netSales) * 100)
+      if (fields.cashAmount) payload.cashAmount = Math.round(parseFloat(fields.cashAmount) * 100)
+      if (fields.cardAmount) payload.cardAmount = Math.round(parseFloat(fields.cardAmount) * 100)
+      if (fields.refunds) payload.refunds = Math.round(parseFloat(fields.refunds) * 100)
+      if (fields.discounts) payload.discounts = Math.round(parseFloat(fields.discounts) * 100)
       if (fields.notes.trim()) payload.notes = fields.notes.trim()
 
       const record = await apiFetch<{ id: string }>('/api/v1/sales-records', {
@@ -219,12 +218,12 @@ export default function SalesFormPage() {
       })
       setScanFields({
         saleDate: result.saleDate ?? today(),
-        grossSales: result.grossSales != null ? String(result.grossSales) : '',
-        netSales: result.netSales != null ? String(result.netSales) : '',
-        cashAmount: result.cashAmount != null ? String(result.cashAmount) : '',
-        cardAmount: result.cardAmount != null ? String(result.cardAmount) : '',
-        refunds: result.refunds != null ? String(result.refunds) : '',
-        discounts: result.discounts != null ? String(result.discounts) : '',
+        grossSales: result.grossSales != null ? result.grossSales.toFixed(2) : '',
+        netSales: result.netSales != null ? result.netSales.toFixed(2) : '',
+        cashAmount: result.cashAmount != null ? result.cashAmount.toFixed(2) : '',
+        cardAmount: result.cardAmount != null ? result.cardAmount.toFixed(2) : '',
+        refunds: result.refunds != null ? result.refunds.toFixed(2) : '',
+        discounts: result.discounts != null ? result.discounts.toFixed(2) : '',
         notes: '',
       })
       setScanPhase('review')
@@ -314,23 +313,15 @@ export default function SalesFormPage() {
                   <div className="flex gap-3 w-full">
                     <button
                       type="button"
-                      onClick={() => cameraRef.current?.click()}
+                      onClick={() => fileRef.current?.click()}
                       className="flex-1 bg-brand-500 text-white text-sm font-semibold py-2.5 rounded-xl"
                     >
                       {t('common_camera')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      className="flex-1 bg-gray-100 text-gray-700 text-sm font-semibold py-2.5 rounded-xl"
-                    >
-                      {t('common_gallery')}
                     </button>
                   </div>
                 </div>
               )}
             </div>
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelect} className="hidden" />
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
           </div>

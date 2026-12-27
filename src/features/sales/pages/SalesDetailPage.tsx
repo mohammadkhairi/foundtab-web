@@ -21,12 +21,12 @@ type Fields = {
   notes: string
 }
 
-function fmt(val: string | null) {
-  if (!val) return '—'
-  return `RM ${parseFloat(val).toFixed(2)}`
+function fmt(val: number | null) {
+  if (val == null) return '—'
+  return `RM ${(val / 100).toFixed(2)}`
 }
 
-function AmountRow({ label, value }: { label: string; value: string | null }) {
+function AmountRow({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
       <span className="text-sm text-gray-500">{label}</span>
@@ -91,12 +91,12 @@ export default function SalesDetailPage() {
   function startEdit(r: SaleRecord) {
     setFields({
       saleDate: r.saleDate,
-      grossSales: r.grossSales ? String(parseFloat(r.grossSales)) : '',
-      netSales: r.netSales ? String(parseFloat(r.netSales)) : '',
-      cashAmount: r.cashAmount ? String(parseFloat(r.cashAmount)) : '',
-      cardAmount: r.cardAmount ? String(parseFloat(r.cardAmount)) : '',
-      refunds: r.refunds ? String(parseFloat(r.refunds)) : '',
-      discounts: r.discounts ? String(parseFloat(r.discounts)) : '',
+      grossSales: r.grossSales != null ? (r.grossSales / 100).toFixed(2) : '',
+      netSales: r.netSales != null ? (r.netSales / 100).toFixed(2) : '',
+      cashAmount: r.cashAmount != null ? (r.cashAmount / 100).toFixed(2) : '',
+      cardAmount: r.cardAmount != null ? (r.cardAmount / 100).toFixed(2) : '',
+      refunds: r.refunds != null ? (r.refunds / 100).toFixed(2) : '',
+      discounts: r.discounts != null ? (r.discounts / 100).toFixed(2) : '',
       notes: r.notes ?? '',
     })
     setEditing(true)
@@ -110,12 +110,12 @@ export default function SalesDetailPage() {
     setError(null)
     try {
       const payload: Record<string, unknown> = { saleDate: fields.saleDate }
-      if (fields.grossSales) payload.grossSales = parseFloat(fields.grossSales)
-      if (fields.netSales) payload.netSales = parseFloat(fields.netSales)
-      if (fields.cashAmount) payload.cashAmount = parseFloat(fields.cashAmount)
-      if (fields.cardAmount) payload.cardAmount = parseFloat(fields.cardAmount)
-      if (fields.refunds) payload.refunds = parseFloat(fields.refunds)
-      if (fields.discounts) payload.discounts = parseFloat(fields.discounts)
+      if (fields.grossSales) payload.grossSales = Math.round(parseFloat(fields.grossSales) * 100)
+      if (fields.netSales) payload.netSales = Math.round(parseFloat(fields.netSales) * 100)
+      if (fields.cashAmount) payload.cashAmount = Math.round(parseFloat(fields.cashAmount) * 100)
+      if (fields.cardAmount) payload.cardAmount = Math.round(parseFloat(fields.cardAmount) * 100)
+      if (fields.refunds) payload.refunds = Math.round(parseFloat(fields.refunds) * 100)
+      if (fields.discounts) payload.discounts = Math.round(parseFloat(fields.discounts) * 100)
       payload.notes = fields.notes.trim() || null
 
       await apiFetch(`/api/v1/sales-records/${id}`, {

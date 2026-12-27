@@ -22,7 +22,7 @@ export type Product = {
   name: string
   sku: string | null
   unit: string
-  salePrice: string | null
+  salePrice: number | null
   isActive?: boolean
   currentStockUnits: string
   expiryDate?: string | null
@@ -58,7 +58,7 @@ export type Recipe = {
 export type MenuItem = {
   id: string
   name: string
-  price: string
+  price: number
   components: { productId: string; quantity: string }[]
 }
 
@@ -66,7 +66,7 @@ export type Purchase = {
   id: string
   supplierName: string | null
   receiptDate: string | null
-  totalAmount: string | null
+  totalAmount: number | null
   status: string
   itemCount?: number
   createdAt: string
@@ -79,7 +79,8 @@ export type Order = {
   status: string
   channel?: string
   fulfillmentType?: 'STOCK' | 'PRODUCE'
-  totalAmount: string | null
+  totalAmount: number | null
+  amountPaid: number | null
   fulfillmentDate: string | null
   itemCount?: number
   createdAt: string
@@ -91,12 +92,12 @@ export type SaleRecord = {
   status: 'DRAFT' | 'SUBMITTED'
   source: 'MANUAL' | 'SCAN'
   saleDate: string
-  grossSales: string | null
-  netSales: string | null
-  cashAmount: string | null
-  cardAmount: string | null
-  refunds: string | null
-  discounts: string | null
+  grossSales: number | null
+  netSales: number | null
+  cashAmount: number | null
+  cardAmount: number | null
+  refunds: number | null
+  discounts: number | null
   notes: string | null
   createdAt: string
   updatedAt: string

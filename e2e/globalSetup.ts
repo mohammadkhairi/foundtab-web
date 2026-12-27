@@ -103,8 +103,8 @@ export default async function globalSetup() {
         data: {
           supplierName: 'E2E Supplier',
           receiptDate: new Date().toISOString().slice(0, 10),
-          items: [{ rawMaterialId: seedRm.id, rawMaterialName: SEED_RM_NAME, quantity: 10, purchaseUnit: 'kg', pricePerUnit: 8, totalPrice: 80 }],
-          totalAmount: 80,
+          items: [{ rawMaterialId: seedRm.id, rawMaterialName: SEED_RM_NAME, quantity: 10, purchaseUnit: 'kg', pricePerUnit: 800, totalPrice: 8000 }],
+          totalAmount: 8000,
         },
       })
       const purchase = await purchaseResp.json() as { id?: string }

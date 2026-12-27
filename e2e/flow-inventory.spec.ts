@@ -45,11 +45,11 @@ test.describe('Inventory flows', () => {
             rawMaterialName: rm.name,
             quantity: 2,
             purchaseUnit: rm.purchaseUnit,
-            pricePerUnit: 10,
-            totalPrice: 20,
+            pricePerUnit: 1000,
+            totalPrice: 2000,
           },
         ],
-        totalAmount: 20,
+        totalAmount: 2000,
       },
     })
     expect(purchaseResp.status()).toBe(201)

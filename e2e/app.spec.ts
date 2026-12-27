@@ -137,25 +137,23 @@ test.describe('Authenticated app flows', () => {
 
   test('Create an order and view detail', async ({ page }) => {
     await signIn(page)
+    const token = await page.evaluate(() => window.localStorage.getItem('ft-auth-token'))
+    const apiUrl = process.env.TEST_API_URL ?? 'http://localhost:8080'
 
-    const orderId = await page.evaluate(async () => {
-      const token = window.localStorage.getItem('ft-auth-token')
-      if (!token) return null
-      const res = await fetch('/api/v1/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          customerName: 'E2E Test Customer',
-          customerPhone: '0123456789',
-          channel: 'MANUAL',
-          covers: 2,
-          items: [{ itemType: 'CATALOGUE', itemName: 'Nasi Lemak', quantity: 1, pricePerUnit: 5.50, totalPrice: 5.50 }],
-          totalAmount: 5.50,
-        }),
-      })
-      const data = await res.json() as { id?: string }
-      return data.id ?? null
+    // Use page.request (Playwright's HTTP client) so the call bypasses browser CORS/proxy
+    const res = await page.request.post(`${apiUrl}/api/v1/orders`, {
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      data: {
+        customerName: 'E2E Test Customer',
+        customerPhone: '0123456789',
+        channel: 'MANUAL',
+        covers: 2,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Nasi Lemak', quantity: 1, pricePerUnit: 550, totalPrice: 550 }],
+        totalAmount: 550,
+      },
     })
+    const data = await res.json() as { id?: string }
+    const orderId = data.id ?? null
 
     expect(orderId).toBeTruthy()
 

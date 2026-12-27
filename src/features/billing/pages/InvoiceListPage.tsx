@@ -10,7 +10,7 @@ import { useT } from '../../../hooks/useT'
 type Invoice = {
   id: string
   invoiceNumber: string
-  amount: string
+  amount: number
   currency: string
   status: 'PENDING' | 'PAID' | 'VOID'
   description: string | null
@@ -203,7 +203,7 @@ export default function InvoiceListPage() {
                         )}
                       </td>
                       <td className="px-4 py-3 font-medium text-gray-900">
-                        {inv.currency} {parseFloat(inv.amount).toFixed(2)}
+                        {inv.currency} {(inv.amount / 100).toFixed(2)}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>

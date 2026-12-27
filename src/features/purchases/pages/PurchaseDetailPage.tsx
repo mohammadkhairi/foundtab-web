@@ -17,8 +17,8 @@ type PurchaseItem = {
   rawMaterialName: string
   quantity: string
   purchaseUnit: string
-  pricePerUnit: string | null
-  totalPrice: string | null
+  pricePerUnit: number | null
+  totalPrice: number | null
 }
 
 // Extends the shared Purchase type with detail-only fields
@@ -142,7 +142,7 @@ export default function PurchaseDetailPage() {
               {purchase.totalAmount !== null && (
                 <div>
                   <p className="text-xs text-gray-400">{t('purchases_totalAmount')}</p>
-                  <p className="text-sm font-semibold text-gray-900 mt-0.5">RM {parseFloat(purchase.totalAmount).toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-gray-900 mt-0.5">RM {(purchase.totalAmount / 100).toFixed(2)}</p>
                 </div>
               )}
             </div>
@@ -162,12 +162,12 @@ export default function PurchaseDetailPage() {
                         <p className="text-sm font-medium text-gray-900">{item.rawMaterialName}</p>
                         <p className="text-xs text-gray-400 mt-0.5">
                           {parseFloat(item.quantity)} {item.purchaseUnit}
-                          {item.pricePerUnit !== null && ` · RM ${parseFloat(item.pricePerUnit).toFixed(2)} / ${item.purchaseUnit}`}
+                          {item.pricePerUnit !== null && ` · RM ${(item.pricePerUnit / 100).toFixed(2)} / ${item.purchaseUnit}`}
                         </p>
                       </div>
                       {item.totalPrice !== null && (
                         <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          RM {parseFloat(item.totalPrice).toFixed(2)}
+                          RM {(item.totalPrice / 100).toFixed(2)}
                         </p>
                       )}
                     </div>
