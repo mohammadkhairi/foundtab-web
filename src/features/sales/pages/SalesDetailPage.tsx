@@ -7,6 +7,7 @@ import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
+import { centsToRm } from '../../../lib/money'
 import type { SaleRecord } from '../../../types'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 
@@ -21,16 +22,16 @@ type Fields = {
   notes: string
 }
 
-function fmt(val: number | null) {
+function fmtAmount(val: number | null) {
   if (val == null) return '—'
-  return `RM ${(val / 100).toFixed(2)}`
+  return `RM ${centsToRm(val)}`
 }
 
 function AmountRow({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
       <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-900 tabular-nums">{fmt(value)}</span>
+      <span className="text-sm font-medium text-gray-900 tabular-nums">{fmtAmount(value)}</span>
     </div>
   )
 }

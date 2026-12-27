@@ -10,11 +10,12 @@ import Pagination from '../../../components/Pagination'
 import AddDropdown from '../../../components/AddDropdown'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
+import { centsToRm } from '../../../lib/money'
 import type { SaleRecord, ListResponse } from '../../../types'
 
 function fmt(val: number | null): string {
   if (val == null) return '—'
-  return `RM ${(val / 100).toFixed(2)}`
+  return `RM ${centsToRm(val)}`
 }
 
 function getMonthRange(offset: number) {

@@ -1,7 +1,10 @@
-/** Convert cents integer to display string: 1500 → "15.00" */
+/** Convert cents integer to display string with comma separator: 150000 → "1,500.00" */
 export function centsToRm(cents: number | null | undefined): string {
   if (cents == null) return '0.00'
-  return (cents / 100).toFixed(2)
+  return (cents / 100).toLocaleString('en-MY', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 /** Convert RM string from input to cents integer: "15.00" → 1500 */

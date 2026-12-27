@@ -12,6 +12,7 @@ import AddDropdown from '../../../components/AddDropdown'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
+import { centsToRm } from '../../../lib/money'
 import type { Purchase, ListResponse } from '../../../types'
 
 export default function PurchaseListPage() {
@@ -166,7 +167,7 @@ export default function PurchaseListPage() {
                       </div>
                       {purchase.totalAmount !== null && (
                         <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          RM {(purchase.totalAmount / 100).toFixed(2)}
+                          RM {centsToRm(purchase.totalAmount)}
                         </p>
                       )}
                     </div>
@@ -228,7 +229,7 @@ export default function PurchaseListPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">
-                        {purchase.totalAmount !== null ? `RM ${(purchase.totalAmount / 100).toFixed(2)}` : '—'}
+                        {purchase.totalAmount !== null ? `RM ${centsToRm(purchase.totalAmount)}` : '—'}
                       </td>
                     </tr>
                   ))}

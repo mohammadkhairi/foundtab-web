@@ -7,6 +7,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
+import { centsToRm } from '../../../lib/money'
 import type { MenuItem, ListResponse } from '../../../types'
 
 export default function MenuListPage() {
@@ -99,7 +100,7 @@ export default function MenuListPage() {
                       {typeLabel(item.components)} · {item.components.length} product{item.components.length !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-gray-900">RM {(item.price / 100).toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-gray-900">RM {centsToRm(item.price)}</p>
                 </div>
               </button>
             ))

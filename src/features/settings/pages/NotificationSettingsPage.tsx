@@ -10,7 +10,7 @@ export default function NotificationSettingsPage() {
   const { token } = useAuth()
   const t = useT()
   const { lang, setLang } = useLang()
-  const { canUseFeature } = useFeatureFlags()
+  const { plan, canUseFeature } = useFeatureFlags()
   const { state, subscribe } = usePushSubscription({ token })
 
   const isSubscribed = state === 'subscribed'
@@ -91,8 +91,8 @@ export default function NotificationSettingsPage() {
           </div>
         </div>
 
-        {/* Push notifications section */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-4">
+        {/* Push notifications section — GROWTH+ only */}
+        {plan !== 'STARTER' && plan !== 'TRIAL' && <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
               <p className="text-sm font-medium text-gray-900">{t('settings_pushNotif')}</p>
@@ -131,9 +131,10 @@ export default function NotificationSettingsPage() {
               {t('settings_deviceNotSupport')}
             </div>
           )}
-        </div>
+        </div>}
 
-        {/* Notification types section */}
+        {/* Notification types section — GROWTH+ only */}
+        {plan === 'STARTER' || plan === 'TRIAL' ? null :
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('settings_notifTypes')}</p>
           {[
@@ -155,7 +156,7 @@ export default function NotificationSettingsPage() {
               </div>
             </div>
           ))}
-        </div>
+        </div>}
 
         {/* Clear local data */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">

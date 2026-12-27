@@ -12,6 +12,7 @@ import ArchiveDialog from '../../../components/ArchiveDialog'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import RecordWastageModal from '../../wastage/components/RecordWastageModal'
+import { centsToRm } from '../../../lib/money'
 import type { Product, ListResponse } from '../../../types'
 
 const MS_PER_HOUR = 60 * 60 * 1000
@@ -180,7 +181,7 @@ export default function ProductListPage() {
                       </div>
                       <div className="text-right">
                         {product.salePrice !== null && (
-                          <p className="text-sm font-semibold text-gray-900">RM {(product.salePrice / 100).toFixed(2)}</p>
+                          <p className="text-sm font-semibold text-gray-900">RM {centsToRm(product.salePrice)}</p>
                         )}
                         {parseFloat(product.currentStockUnits) > 0 && (
                           <p className="text-xs text-gray-400">
@@ -247,7 +248,7 @@ export default function ProductListPage() {
                       </td>
                       {hasAnySku && <td className="px-4 py-3 text-gray-500">{product.sku ?? '—'}</td>}
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
-                        {product.salePrice !== null ? `RM ${(product.salePrice / 100).toFixed(2)}` : '—'}
+                        {product.salePrice !== null ? `RM ${centsToRm(product.salePrice)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
                         {parseFloat(product.currentStockUnits)}

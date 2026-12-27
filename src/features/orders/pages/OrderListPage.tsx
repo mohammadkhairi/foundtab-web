@@ -14,6 +14,7 @@ import AddDropdown from '../../../components/AddDropdown'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { centsToRm } from '../../../lib/money'
 import type { Order, ListResponse } from '../../../types'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -260,7 +261,7 @@ export default function OrderListPage() {
                           </span>
                         </div>
                         {order.totalAmount !== null && (
-                          <p className="text-xs font-semibold text-gray-800">RM {(order.totalAmount / 100).toFixed(2)}</p>
+                          <p className="text-xs font-semibold text-gray-800">RM {centsToRm(order.totalAmount)}</p>
                         )}
                       </div>
                     </div>
@@ -336,7 +337,7 @@ export default function OrderListPage() {
                         {order.itemCount ?? '—'}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">
-                        {order.totalAmount !== null ? `RM ${(order.totalAmount / 100).toFixed(2)}` : '—'}
+                        {order.totalAmount !== null ? `RM ${centsToRm(order.totalAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-gray-400 text-xs whitespace-nowrap">{formatDate(order.createdAt)}</td>
                     </tr>
