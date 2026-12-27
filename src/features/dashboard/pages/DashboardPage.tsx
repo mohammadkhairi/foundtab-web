@@ -12,6 +12,7 @@ import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import type { TranslationKey } from '../../../i18n/translations'
 import { formatQty } from '../../../lib/units'
+import { centsToRm } from '../../../lib/money'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
 const PAGE_SIZE = 10
@@ -298,19 +299,19 @@ export default function DashboardPage() {
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgCheck')}</p>
                   <p className="text-2xl font-bold mt-1.5 text-brand-700">
-                    {d.avgCheck.perOrder !== null ? `RM ${(d.avgCheck.perOrder / 100).toFixed(2)}` : '—'}
+                    {d.avgCheck.perOrder !== null ? `RM ${centsToRm(d.avgCheck.perOrder)}` : '—'}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgCheckDesc')}</p>
                   {d.targets.avgCheck !== null && d.avgCheck.perOrder !== null && (
                     <p className={`text-xs font-medium mt-1 ${d.avgCheck.perOrder >= d.targets.avgCheck ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {t('dashboard_target')}: RM {(d.targets.avgCheck / 100).toFixed(2)}
+                      {t('dashboard_target')}: RM {centsToRm(d.targets.avgCheck)}
                     </p>
                   )}
                 </div>
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgPerCover')}</p>
                   <p className="text-2xl font-bold mt-1.5 text-brand-700">
-                    {d.avgCheck.perCover !== null ? `RM ${(d.avgCheck.perCover / 100).toFixed(2)}` : '—'}
+                    {d.avgCheck.perCover !== null ? `RM ${centsToRm(d.avgCheck.perCover)}` : '—'}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgPerCoverDesc')}</p>
                 </div>
@@ -482,7 +483,7 @@ function TargetMeter({ label, actual, target, t }: { label: string; actual: numb
     return (
       <div className="bg-slate-50 rounded-lg p-3">
         <p className="text-xs text-gray-500">{label}</p>
-        <p className="text-base font-bold text-gray-900 mt-1">RM {(actual / 100).toFixed(2)}</p>
+        <p className="text-base font-bold text-gray-900 mt-1">RM {centsToRm(actual)}</p>
         <p className="text-xs text-gray-400 mt-1">{t('dashboard_noTargetSet')}</p>
       </div>
     )
@@ -494,8 +495,8 @@ function TargetMeter({ label, actual, target, t }: { label: string; actual: numb
     <div className="bg-slate-50 rounded-lg p-3">
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`text-base font-bold mt-1 ${isOver ? 'text-emerald-600' : 'text-gray-900'}`}>
-        RM {(actual / 100).toFixed(2)}
-        <span className="text-xs font-normal text-gray-400 ml-1">/ RM {(target / 100).toFixed(2)}</span>
+        RM {centsToRm(actual)}
+        <span className="text-xs font-normal text-gray-400 ml-1">/ RM {centsToRm(target)}</span>
       </p>
       <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
         <div
@@ -532,11 +533,11 @@ function MetricPair({
     <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
       <div>
         <p className="text-xs text-gray-400 font-medium">{label}</p>
-        <p className={`text-2xl font-bold mt-1 ${dailySignedColor}`}>RM {(dailyValue / 100).toFixed(2)}</p>
+        <p className={`text-2xl font-bold mt-1 ${dailySignedColor}`}>RM {centsToRm(dailyValue)}</p>
       </div>
       <div className="border-t border-gray-100 pt-3">
         <p className="text-xs text-gray-400 font-medium">{monthlyLabel}</p>
-        <p className={`text-lg font-bold mt-0.5 ${signedColor}`}>RM {(monthlyValue / 100).toFixed(2)}</p>
+        <p className={`text-lg font-bold mt-0.5 ${signedColor}`}>RM {centsToRm(monthlyValue)}</p>
       </div>
     </div>
   )
@@ -547,7 +548,7 @@ function ValueCard({ label, value, color }: { label: string; value: number; colo
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5">
       <p className="text-xs text-gray-500 font-medium">{label}</p>
-      <p className={`text-2xl font-bold mt-1.5 ${colorClass}`}>RM {(value / 100).toFixed(2)}</p>
+      <p className={`text-2xl font-bold mt-1.5 ${colorClass}`}>RM {centsToRm(value)}</p>
     </div>
   )
 }
@@ -611,7 +612,7 @@ function DesktopFinishedGoodsTable({ items, t }: { items: FinishedGoodsItem[]; t
                 <td className="px-4 py-2.5 text-gray-900 font-medium">{item.name}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{item.finishedGoodsOnHand} {item.finishedGoodsUnit}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-emerald-600">
-                  {item.salePrice !== null ? `RM ${(item.finishedGoodsOnHand * item.salePrice / 100).toFixed(2)}` : '—'}
+                  {item.salePrice !== null ? `RM ${centsToRm(item.finishedGoodsOnHand * item.salePrice)}` : '—'}
                 </td>
               </tr>
             ))}
@@ -687,8 +688,8 @@ function MobileOverview({
       {/* Stock values */}
       {canUseFeature('dashboard.stock_values') && (
         <div className="grid grid-cols-2 gap-3">
-          <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${(d.values.readyStockValue / 100).toFixed(2)}`} valueClass="text-emerald-600" />
-          <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${(d.values.rawMaterialValue / 100).toFixed(2)}`} valueClass="text-brand-600" />
+          <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${centsToRm(d.values.readyStockValue)}`} valueClass="text-emerald-600" />
+          <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${centsToRm(d.values.rawMaterialValue)}`} valueClass="text-brand-600" />
         </div>
       )}
 
@@ -722,13 +723,13 @@ function MobilePairCard({
       <div className="flex-1">
         <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_today')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{label}</p>
-        <p className={`text-lg font-bold ${todayColor}`}>RM {(todayValue / 100).toFixed(2)}</p>
+        <p className={`text-lg font-bold ${todayColor}`}>RM {centsToRm(todayValue)}</p>
       </div>
       <div className="w-px bg-gray-100 self-stretch" />
       <div className="flex-1">
         <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_thisMonth')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{monthLabel}</p>
-        <p className={`text-lg font-bold ${monthColor}`}>RM {(monthValue / 100).toFixed(2)}</p>
+        <p className={`text-lg font-bold ${monthColor}`}>RM {centsToRm(monthValue)}</p>
       </div>
     </div>
   )
@@ -834,13 +835,13 @@ function FinishedGoodsList({ items, onNavigate, t }: { items: FinishedGoodsItem[
                 <div>
                   <p className="text-sm font-medium text-gray-900">{item.name}</p>
                   {item.salePrice !== null && (
-                    <p className="text-xs text-gray-400 mt-0.5">RM {(item.salePrice / 100).toFixed(2)} {t('dashboard_perUnit')}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">RM {centsToRm(item.salePrice)} {t('dashboard_perUnit')}</p>
                   )}
                 </div>
                 <p className="text-sm font-semibold text-gray-900">{item.finishedGoodsOnHand} {item.finishedGoodsUnit}</p>
               </div>
               {item.salePrice !== null && (
-                <p className="text-xs text-emerald-600 mt-1">{t('dashboard_value')} RM {(item.finishedGoodsOnHand * item.salePrice / 100).toFixed(2)}</p>
+                <p className="text-xs text-emerald-600 mt-1">{t('dashboard_value')} RM {centsToRm(item.finishedGoodsOnHand * item.salePrice)}</p>
               )}
             </li>
           ))}

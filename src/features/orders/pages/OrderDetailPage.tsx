@@ -8,6 +8,7 @@ import ErrorState from '../../../components/ErrorState'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { centsToRm } from '../../../lib/money'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 
 type OrderItem = {
@@ -506,7 +507,7 @@ export default function OrderDetailPage() {
                     <p className="text-sm text-gray-800">{item.itemName}</p>
                     <p className="text-xs text-gray-400">x{parseFloat(item.quantity)}</p>
                   </div>
-                  <p className="text-sm text-gray-700 whitespace-nowrap">RM {(item.totalPrice / 100).toFixed(2)}</p>
+                  <p className="text-sm text-gray-700 whitespace-nowrap">RM {centsToRm(item.totalPrice)}</p>
                 </li>
               ))}
             </ul>
@@ -522,7 +523,7 @@ export default function OrderDetailPage() {
               {order.amountPaid !== null && (
                 <div className="flex justify-between text-sm">
                   <p className="text-gray-500">{t('orders_amountPaid')}</p>
-                  <p className="text-gray-900 font-medium">RM {(order.amountPaid / 100).toFixed(2)}</p>
+                  <p className="text-gray-900 font-medium">RM {centsToRm(order.amountPaid)}</p>
                 </div>
               )}
               {order.paymentMethod && (
@@ -632,7 +633,7 @@ export default function OrderDetailPage() {
                     <p className="text-xs text-gray-400">x{parseFloat(item.quantity)}</p>
                   </div>
                   <p className="text-sm text-gray-700 whitespace-nowrap tabular-nums">
-                    RM {(item.totalPrice / 100).toFixed(2)}
+                    RM {centsToRm(item.totalPrice)}
                   </p>
                 </div>
               ))}
@@ -649,7 +650,7 @@ export default function OrderDetailPage() {
                   {order.amountPaid !== null && (
                     <div className="flex justify-between text-sm">
                       <p className="text-gray-500">{t('orders_amountPaid')}</p>
-                      <p className="text-gray-900 font-medium tabular-nums">RM {(order.amountPaid / 100).toFixed(2)}</p>
+                      <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(order.amountPaid)}</p>
                     </div>
                   )}
                   {order.paymentMethod && (

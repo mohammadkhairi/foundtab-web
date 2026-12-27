@@ -7,6 +7,7 @@ import ErrorState from '../../../components/ErrorState'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import Pagination from '../../../components/Pagination'
 import { useT } from '../../../hooks/useT'
+import { centsToRm } from '../../../lib/money'
 import RecordWastageModal from '../components/RecordWastageModal'
 import type { ListResponse } from '../../../types'
 
@@ -121,7 +122,7 @@ export default function WastagePage() {
                 <strong className="text-gray-900">{stats.totalEntriesLast30Days}</strong> {t('wastage_entries')}
               </span>
               <span className="text-gray-700">
-                <strong className="text-gray-900">RM {(stats.totalValueMyr / 100).toFixed(2)}</strong> {t('wastage_wasted')}
+                <strong className="text-gray-900">RM {centsToRm(stats.totalValueMyr)}</strong> {t('wastage_wasted')}
               </span>
               {expiredPct > 0 && (
                 <span className="text-red-600">
@@ -157,7 +158,7 @@ export default function WastagePage() {
                       <p className="text-xs text-gray-400 mt-0.5">
                         {parseFloat(log.quantityBaseUnit)} {log.unit}
                         {log.estimatedValueMyr != null && (
-                          <> · RM {(log.estimatedValueMyr / 100).toFixed(2)}</>
+                          <> · RM {centsToRm(log.estimatedValueMyr)}</>
                         )}
                       </p>
                       {log.notes && <p className="text-xs text-gray-400 mt-0.5 italic">{log.notes}</p>}
@@ -203,7 +204,7 @@ export default function WastagePage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
-                        {log.estimatedValueMyr != null ? `RM ${(log.estimatedValueMyr / 100).toFixed(2)}` : '—'}
+                        {log.estimatedValueMyr != null ? `RM ${centsToRm(log.estimatedValueMyr)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-gray-500 text-xs">
                         {new Date(log.createdAt).toLocaleDateString()}

@@ -10,6 +10,7 @@ import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 
+import { centsToRm } from '../../../lib/money'
 import type { Purchase as BasePurchase } from '../../../types'
 
 type PurchaseItem = {
@@ -142,7 +143,7 @@ export default function PurchaseDetailPage() {
               {purchase.totalAmount !== null && (
                 <div>
                   <p className="text-xs text-gray-400">{t('purchases_totalAmount')}</p>
-                  <p className="text-sm font-semibold text-gray-900 mt-0.5">RM {(purchase.totalAmount / 100).toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-gray-900 mt-0.5">RM {centsToRm(purchase.totalAmount)}</p>
                 </div>
               )}
             </div>
@@ -162,12 +163,12 @@ export default function PurchaseDetailPage() {
                         <p className="text-sm font-medium text-gray-900">{item.rawMaterialName}</p>
                         <p className="text-xs text-gray-400 mt-0.5">
                           {parseFloat(item.quantity)} {item.purchaseUnit}
-                          {item.pricePerUnit !== null && ` · RM ${(item.pricePerUnit / 100).toFixed(2)} / ${item.purchaseUnit}`}
+                          {item.pricePerUnit !== null && ` · RM ${centsToRm(item.pricePerUnit)} / ${item.purchaseUnit}`}
                         </p>
                       </div>
                       {item.totalPrice !== null && (
                         <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          RM {(item.totalPrice / 100).toFixed(2)}
+                          RM {centsToRm(item.totalPrice)}
                         </p>
                       )}
                     </div>
