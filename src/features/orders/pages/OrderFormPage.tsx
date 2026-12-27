@@ -47,7 +47,7 @@ export default function OrderFormPage() {
   ]
   const { canUseFeature, isAccessible } = useFeatureFlags()
   const canFulfillFromStock = isAccessible('products')
-  const canProduce = isAccessible('productions')
+  const canProduce = canUseFeature('productions.order_link')
 
   const [form, setForm] = useState<FormData>({ customerName: '', customerPhone: '', customerAddress: '', notes: '' })
   const [covers, setCovers] = useState<string>('')
@@ -57,9 +57,11 @@ export default function OrderFormPage() {
   const [items, setItems] = useState<OrderItem[]>([
     { itemType: 'CATALOGUE', menuItemId: null, productId: null, itemName: '', quantity: '1', catalogPrice: '', pricePerUnit: '' },
   ])
+  const [amountPaid, setAmountPaid] = useState<string>('')
   const [saving, setSaving] = useState(false)
   const [savingMode, setSavingMode] = useState<'draft' | 'confirm'>('draft')
   const savingModeRef = useRef<'draft' | 'confirm'>('draft')
+  const isSavingRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
 
   const { data: productsData } = useQuery({
@@ -110,7 +112,7 @@ export default function OrderFormPage() {
       setItems((prev) =>
         prev.map((it, i) =>
           i === idx
-            ? { itemType: 'CATALOGUE', menuItemId, productId: null, itemName: menuItem.name, quantity: it.quantity, catalogPrice: menuItem.price, pricePerUnit: menuItem.price }
+            ? { itemType: 'CATALOGUE', menuItemId, productId: null, itemName: menuItem.name, quantity: it.quantity, catalogPrice: (menuItem.price / 100).toFixed(2), pricePerUnit: (menuItem.price / 100).toFixed(2) }
             : it,
         ),
       )
@@ -118,7 +120,7 @@ export default function OrderFormPage() {
       const productId = value.slice(5)
       const product = products.find((p) => p.id === productId)
       if (!product) return
-      const price = product.salePrice ?? ''
+      const price = product.salePrice != null ? (product.salePrice / 100).toFixed(2) : ''
       setItems((prev) =>
         prev.map((it, i) =>
           i === idx
@@ -158,6 +160,8 @@ export default function OrderFormPage() {
     return sum + qty * price
   }, 0)
 
+  const balance = totalAmount - (parseFloat(amountPaid) || 0)
+
   // Effective fulfillment type — constrained to what modules are accessible
   const effectiveFulfillmentType: FulfillmentType =
     !canFulfillFromStock && canProduce ? 'PRODUCE' :
@@ -175,13 +179,15 @@ export default function OrderFormPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (isSavingRef.current) return
     if (items.every((item) => !item.itemName.trim())) {
       setError(t('orders_errorAtLeastOneItem'))
       return
     }
+    isSavingRef.current = true
     const mode = savingModeRef.current
     const freshToken = await refreshToken()
-    if (!freshToken) return
+    if (!freshToken) { isSavingRef.current = false; return }
     setSaving(true)
     setSavingMode(mode)
     setError(null)
@@ -209,11 +215,12 @@ export default function OrderFormPage() {
                 productId: i.productId ?? undefined,
                 itemName: i.itemName.trim(),
                 quantity: qty,
-                pricePerUnit: price,
-                totalPrice: qty * price,
+                pricePerUnit: Math.round(price * 100),
+                totalPrice: Math.round(qty * price * 100),
               }
             }),
-          totalAmount: totalAmount > 0 ? totalAmount : undefined,
+          totalAmount: totalAmount > 0 ? Math.round(totalAmount * 100) : undefined,
+          amountPaid: amountPaid ? Math.round(parseFloat(amountPaid) * 100) : undefined,
           fulfillmentDate: fulfillmentDate || undefined,
         }),
         token: freshToken,
@@ -239,6 +246,7 @@ export default function OrderFormPage() {
       setError(err instanceof ApiError ? err.message : t('orders_errorSave'))
     } finally {
       setSaving(false)
+      isSavingRef.current = false
     }
   }
 
@@ -472,11 +480,34 @@ export default function OrderFormPage() {
           {/* Stock warning */}
           {lowStockItems.length > 0 && stockWarning}
 
-          {/* Total */}
+          {/* Total + paid amount + balance */}
           {totalAmount > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-card px-4 py-3 flex justify-between items-center">
-              <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-              <p className="text-sm font-semibold text-gray-900">RM {totalAmount.toFixed(2)}</p>
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
+              <div className="flex justify-between items-center">
+                <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
+                <p className="text-sm font-semibold text-gray-900">RM {totalAmount.toFixed(2)}</p>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">
+                  {t('orders_amountPaid')} <span className="text-gray-400">({t('common_optional')})</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={amountPaid}
+                  onChange={(e) => setAmountPaid(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+              </div>
+              {amountPaid !== '' && (
+                <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+                  <p className="text-sm text-gray-600">{t('orders_balance')}</p>
+                  <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                    RM {balance.toFixed(2)}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -580,9 +611,32 @@ export default function OrderFormPage() {
                 {itemsSection}
                 {lowStockItems.length > 0 && <div className="mt-4">{stockWarning}</div>}
                 {totalAmount > 0 && (
-                  <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-100">
-                    <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                    <p className="text-sm font-semibold text-gray-900">RM {totalAmount.toFixed(2)}</p>
+                  <div className="pt-4 mt-4 border-t border-gray-100 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
+                      <p className="text-sm font-semibold text-gray-900">RM {totalAmount.toFixed(2)}</p>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                        {t('orders_amountPaid')} <span className="text-gray-400">({t('common_optional')})</span>
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={amountPaid}
+                        onChange={(e) => setAmountPaid(e.target.value)}
+                        placeholder="0.00"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                    </div>
+                    {amountPaid !== '' && (
+                      <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+                        <p className="text-sm text-gray-600">{t('orders_balance')}</p>
+                        <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                          RM {balance.toFixed(2)}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

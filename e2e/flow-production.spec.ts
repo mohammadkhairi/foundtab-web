@@ -49,8 +49,8 @@ test.describe('Production flows', () => {
           data: {
             supplierName: 'E2E Stock Top-up',
             receiptDate: new Date().toISOString().slice(0, 10),
-            items: [{ rawMaterialId: ing.rawMaterialId, rawMaterialName: rmData.name, quantity: topUp, purchaseUnit: rmData.purchaseUnit, pricePerUnit: 1, totalPrice: topUp }],
-            totalAmount: topUp,
+            items: [{ rawMaterialId: ing.rawMaterialId, rawMaterialName: rmData.name, quantity: topUp, purchaseUnit: rmData.purchaseUnit, pricePerUnit: 100, totalPrice: topUp * 100 }],
+            totalAmount: topUp * 100,
           },
         })
         if (draftResp.status() === 201) {
@@ -161,8 +161,8 @@ test.describe('Production flows', () => {
           data: {
             supplierName: 'E2E Stock Top-up',
             receiptDate: new Date().toISOString().slice(0, 10),
-            items: [{ rawMaterialId: ing.rawMaterialId, rawMaterialName: rmData.name, quantity: topUp, purchaseUnit: rmData.purchaseUnit, pricePerUnit: 1, totalPrice: topUp }],
-            totalAmount: topUp,
+            items: [{ rawMaterialId: ing.rawMaterialId, rawMaterialName: rmData.name, quantity: topUp, purchaseUnit: rmData.purchaseUnit, pricePerUnit: 100, totalPrice: topUp * 100 }],
+            totalAmount: topUp * 100,
           },
         })
         if (draftResp.status() === 201) {
@@ -178,8 +178,8 @@ test.describe('Production flows', () => {
       data: {
         customerName: `Production Test ${Date.now()}`,
         channel: 'MANUAL',
-        items: [{ itemType: 'CATALOGUE', itemName: 'Test', quantity: 1, pricePerUnit: 20, totalPrice: 20 }],
-        totalAmount: 20,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Test', quantity: 1, pricePerUnit: 2000, totalPrice: 2000 }],
+        totalAmount: 2000,
       },
     })
     expect(orderResp.status()).toBe(201)

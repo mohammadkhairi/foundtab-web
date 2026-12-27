@@ -8,6 +8,7 @@ import EmptyState from '../../../components/EmptyState'
 import ErrorState from '../../../components/ErrorState'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import Pagination from '../../../components/Pagination'
+import AddDropdown from '../../../components/AddDropdown'
 import { useOnboardingTour } from '../../onboarding/hooks/useOnboardingTour'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
@@ -67,17 +68,14 @@ export default function PurchaseListPage() {
             </button>
             <h1 className="text-base font-semibold text-gray-900">{t('purchases_title')}</h1>
           </div>
-          <button
+          <AddDropdown
             data-tour="purchase-scan"
-            onClick={() => navigate('/purchases/scan')}
-            className="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center"
-            aria-label={t('purchases_scan')}
-          >
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </button>
+            label={t('common_add')}
+            options={[
+              { label: t('purchases_add'), onClick: () => navigate('/purchases/new') },
+              { label: t('purchases_scan'), onClick: () => navigate('/purchases/scan') },
+            ]}
+          />
         </div>
         <input
           type="text"
@@ -98,23 +96,14 @@ export default function PurchaseListPage() {
           onChange={(e) => handleSearchChange(e.target.value)}
           className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
-        <button
-          onClick={() => navigate('/purchases/new')}
-          className="text-sm text-gray-600 border border-gray-200 px-4 py-1.5 rounded-lg hover:bg-gray-50 transition-colors"
-        >
-          + {t('common_add')}
-        </button>
-        <button
+        <AddDropdown
           data-tour="purchase-scan"
-          onClick={() => navigate('/purchases/scan')}
-          className="bg-brand-500 text-white text-sm font-medium px-4 py-1.5 rounded-lg hover:bg-brand-600 transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          {t('purchases_scan')}
-        </button>
+          label={t('common_add')}
+          options={[
+            { label: t('purchases_add'), onClick: () => navigate('/purchases/new') },
+            { label: t('purchases_scan'), onClick: () => navigate('/purchases/scan') },
+          ]}
+        />
       </header>
 
       {/* Filter chips */}
@@ -177,7 +166,7 @@ export default function PurchaseListPage() {
                       </div>
                       {purchase.totalAmount !== null && (
                         <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          RM {parseFloat(purchase.totalAmount).toFixed(2)}
+                          RM {(purchase.totalAmount / 100).toFixed(2)}
                         </p>
                       )}
                     </div>
@@ -239,7 +228,7 @@ export default function PurchaseListPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">
-                        {purchase.totalAmount !== null ? `RM ${parseFloat(purchase.totalAmount).toFixed(2)}` : '—'}
+                        {purchase.totalAmount !== null ? `RM ${(purchase.totalAmount / 100).toFixed(2)}` : '—'}
                       </td>
                     </tr>
                   ))}
@@ -251,14 +240,6 @@ export default function PurchaseListPage() {
         )}
       </div>
 
-      <div className="fixed bottom-20 right-4 md:hidden">
-        <button
-          onClick={() => navigate('/purchases/new')}
-          className="text-xs text-brand-600 bg-white border border-brand-200 rounded-full px-3 py-1.5 shadow-sm"
-        >
-          + {t('common_add')}
-        </button>
-      </div>
     </div>
   )
 }

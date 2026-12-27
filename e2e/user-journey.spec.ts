@@ -60,8 +60,8 @@ test.describe('Core user journeys — beginner user story', () => {
         customerPhone: '0123456789',
         channel: 'MANUAL',
         covers: 1,
-        items: [{ itemType: 'CATALOGUE', itemName: 'Test Item', quantity: 1, pricePerUnit: 10.00, totalPrice: 10.00 }],
-        totalAmount: 10.00,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Test Item', quantity: 1, pricePerUnit: 1000, totalPrice: 1000 }],
+        totalAmount: 1000,
       },
     })
     const orderData = await orderResp.json() as { id?: string }
@@ -100,8 +100,8 @@ test.describe('Core user journeys — beginner user story', () => {
         customerPhone: '0123456789',
         channel: 'MANUAL',
         covers: 1,
-        items: [{ itemType: 'CATALOGUE', itemName: 'Cancel Test', quantity: 1, pricePerUnit: 5.00, totalPrice: 5.00 }],
-        totalAmount: 5.00,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Cancel Test', quantity: 1, pricePerUnit: 500, totalPrice: 500 }],
+        totalAmount: 500,
       },
     })
     const orderData = await orderResp.json() as { id?: string }

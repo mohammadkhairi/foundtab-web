@@ -15,8 +15,8 @@ type OrderItem = {
   itemType: string | null
   productId: string | null
   quantity: string
-  pricePerUnit: string
-  totalPrice: string
+  pricePerUnit: number
+  totalPrice: number
 }
 
 type Order = {
@@ -28,8 +28,8 @@ type Order = {
   channel: string
   fulfillmentType: 'STOCK' | 'PRODUCE'
   fulfillmentDate: string | null
-  totalAmount: string | null
-  amountPaid: string | null
+  totalAmount: number | null
+  amountPaid: number | null
   paymentMethod: string | null
   notes: string | null
   covers: number | null
@@ -190,12 +190,12 @@ export default function OrderDetailPage() {
       ...order.items.map((item) => [
         item.itemName,
         parseFloat(item.quantity).toString(),
-        parseFloat(item.pricePerUnit).toFixed(2),
-        parseFloat(item.totalPrice).toFixed(2),
+        (item.pricePerUnit / 100).toFixed(2),
+        (item.totalPrice / 100).toFixed(2),
       ]),
       [],
-      ['Total Amount', '', '', order.totalAmount ? parseFloat(order.totalAmount).toFixed(2) : ''],
-      ['Amount Paid', '', '', order.amountPaid ? parseFloat(order.amountPaid).toFixed(2) : ''],
+      ['Total Amount', '', '', order.totalAmount != null ? (order.totalAmount / 100).toFixed(2) : ''],
+      ['Amount Paid', '', '', order.amountPaid != null ? (order.amountPaid / 100).toFixed(2) : ''],
     ]
     const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -241,8 +241,8 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
-  const totalNum = order.totalAmount ? parseFloat(order.totalAmount) : null
-  const paidNum = order.amountPaid ? parseFloat(order.amountPaid) : null
+  const totalNum = order.totalAmount != null ? order.totalAmount / 100 : null
+  const paidNum = order.amountPaid != null ? order.amountPaid / 100 : null
   const balance = totalNum !== null ? totalNum - (paidNum ?? 0) : null
 
   const cancelModal = showCancelModal ? (
@@ -506,7 +506,7 @@ export default function OrderDetailPage() {
                     <p className="text-sm text-gray-800">{item.itemName}</p>
                     <p className="text-xs text-gray-400">x{parseFloat(item.quantity)}</p>
                   </div>
-                  <p className="text-sm text-gray-700 whitespace-nowrap">RM {parseFloat(item.totalPrice).toFixed(2)}</p>
+                  <p className="text-sm text-gray-700 whitespace-nowrap">RM {(item.totalPrice / 100).toFixed(2)}</p>
                 </li>
               ))}
             </ul>
@@ -522,7 +522,7 @@ export default function OrderDetailPage() {
               {order.amountPaid !== null && (
                 <div className="flex justify-between text-sm">
                   <p className="text-gray-500">{t('orders_amountPaid')}</p>
-                  <p className="text-gray-900 font-medium">RM {parseFloat(order.amountPaid).toFixed(2)}</p>
+                  <p className="text-gray-900 font-medium">RM {(order.amountPaid / 100).toFixed(2)}</p>
                 </div>
               )}
               {order.paymentMethod && (
@@ -632,7 +632,7 @@ export default function OrderDetailPage() {
                     <p className="text-xs text-gray-400">x{parseFloat(item.quantity)}</p>
                   </div>
                   <p className="text-sm text-gray-700 whitespace-nowrap tabular-nums">
-                    RM {parseFloat(item.totalPrice).toFixed(2)}
+                    RM {(item.totalPrice / 100).toFixed(2)}
                   </p>
                 </div>
               ))}
@@ -649,7 +649,7 @@ export default function OrderDetailPage() {
                   {order.amountPaid !== null && (
                     <div className="flex justify-between text-sm">
                       <p className="text-gray-500">{t('orders_amountPaid')}</p>
-                      <p className="text-gray-900 font-medium tabular-nums">RM {parseFloat(order.amountPaid).toFixed(2)}</p>
+                      <p className="text-gray-900 font-medium tabular-nums">RM {(order.amountPaid / 100).toFixed(2)}</p>
                     </div>
                   )}
                   {order.paymentMethod && (
@@ -729,7 +729,7 @@ export default function OrderDetailPage() {
           {order.items.map((item, i) => (
             <div key={i} className="flex justify-between text-xs">
               <span className="text-gray-800">{item.itemName} <span className="text-gray-400">×{parseFloat(item.quantity)}</span></span>
-              <span className="tabular-nums">RM {parseFloat(item.totalPrice).toFixed(2)}</span>
+              <span className="tabular-nums">RM {(item.totalPrice / 100).toFixed(2)}</span>
             </div>
           ))}
         </div>

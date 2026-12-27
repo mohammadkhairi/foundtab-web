@@ -37,8 +37,8 @@ test.describe('Reporting flows', () => {
         data: {
           supplierName: 'E2E Margin Test',
           receiptDate: new Date().toISOString().slice(0, 10),
-          items: [{ rawMaterialId: rm.id, rawMaterialName: rm.name, quantity: 1, purchaseUnit: rm.purchaseUnit, pricePerUnit: 50, totalPrice: 50 }],
-          totalAmount: 50,
+          items: [{ rawMaterialId: rm.id, rawMaterialName: rm.name, quantity: 1, purchaseUnit: rm.purchaseUnit, pricePerUnit: 5000, totalPrice: 5000 }],
+          totalAmount: 5000,
         },
       })
       if (draftResp.status() === 201) {
@@ -53,8 +53,8 @@ test.describe('Reporting flows', () => {
       data: {
         customerName: `Margin Test ${Date.now()}`,
         channel: 'MANUAL',
-        items: [{ itemType: 'CATALOGUE', itemName: 'Test', quantity: 1, pricePerUnit: 100, totalPrice: 100 }],
-        totalAmount: 100,
+        items: [{ itemType: 'CATALOGUE', itemName: 'Test', quantity: 1, pricePerUnit: 10000, totalPrice: 10000 }],
+        totalAmount: 10000,
       },
     })
     if (orderResp.status() === 201) {

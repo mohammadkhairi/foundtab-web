@@ -298,19 +298,19 @@ export default function DashboardPage() {
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgCheck')}</p>
                   <p className="text-2xl font-bold mt-1.5 text-brand-700">
-                    {d.avgCheck.perOrder !== null ? `RM ${d.avgCheck.perOrder.toFixed(2)}` : '—'}
+                    {d.avgCheck.perOrder !== null ? `RM ${(d.avgCheck.perOrder / 100).toFixed(2)}` : '—'}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgCheckDesc')}</p>
                   {d.targets.avgCheck !== null && d.avgCheck.perOrder !== null && (
                     <p className={`text-xs font-medium mt-1 ${d.avgCheck.perOrder >= d.targets.avgCheck ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {t('dashboard_target')}: RM {d.targets.avgCheck.toFixed(2)}
+                      {t('dashboard_target')}: RM {(d.targets.avgCheck / 100).toFixed(2)}
                     </p>
                   )}
                 </div>
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_avgPerCover')}</p>
                   <p className="text-2xl font-bold mt-1.5 text-brand-700">
-                    {d.avgCheck.perCover !== null ? `RM ${d.avgCheck.perCover.toFixed(2)}` : '—'}
+                    {d.avgCheck.perCover !== null ? `RM ${(d.avgCheck.perCover / 100).toFixed(2)}` : '—'}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">{t('dashboard_avgPerCoverDesc')}</p>
                 </div>
@@ -366,11 +366,11 @@ type TargetsSectionProps = {
 function TargetsSection({ targets, daily, monthly, token, onSaved, t }: TargetsSectionProps) {
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
-    salesDaily: targets.salesDaily !== null ? String(targets.salesDaily) : '',
-    salesMonthly: targets.salesMonthly !== null ? String(targets.salesMonthly) : '',
-    purchasesDaily: targets.purchasesDaily !== null ? String(targets.purchasesDaily) : '',
-    purchasesMonthly: targets.purchasesMonthly !== null ? String(targets.purchasesMonthly) : '',
-    avgCheck: targets.avgCheck !== null ? String(targets.avgCheck) : '',
+    salesDaily: targets.salesDaily !== null ? (targets.salesDaily / 100).toFixed(2) : '',
+    salesMonthly: targets.salesMonthly !== null ? (targets.salesMonthly / 100).toFixed(2) : '',
+    purchasesDaily: targets.purchasesDaily !== null ? (targets.purchasesDaily / 100).toFixed(2) : '',
+    purchasesMonthly: targets.purchasesMonthly !== null ? (targets.purchasesMonthly / 100).toFixed(2) : '',
+    avgCheck: targets.avgCheck !== null ? (targets.avgCheck / 100).toFixed(2) : '',
   })
 
   const { mutate, isPending, error } = useMutation({
@@ -388,11 +388,11 @@ function TargetsSection({ targets, daily, monthly, token, onSaved, t }: TargetsS
 
   function handleSave() {
     mutate({
-      salesDaily: form.salesDaily ? parseFloat(form.salesDaily) : null,
-      salesMonthly: form.salesMonthly ? parseFloat(form.salesMonthly) : null,
-      purchasesDaily: form.purchasesDaily ? parseFloat(form.purchasesDaily) : null,
-      purchasesMonthly: form.purchasesMonthly ? parseFloat(form.purchasesMonthly) : null,
-      avgCheck: form.avgCheck ? parseFloat(form.avgCheck) : null,
+      salesDaily: form.salesDaily ? Math.round(parseFloat(form.salesDaily) * 100) : null,
+      salesMonthly: form.salesMonthly ? Math.round(parseFloat(form.salesMonthly) * 100) : null,
+      purchasesDaily: form.purchasesDaily ? Math.round(parseFloat(form.purchasesDaily) * 100) : null,
+      purchasesMonthly: form.purchasesMonthly ? Math.round(parseFloat(form.purchasesMonthly) * 100) : null,
+      avgCheck: form.avgCheck ? Math.round(parseFloat(form.avgCheck) * 100) : null,
     })
   }
 
@@ -403,11 +403,11 @@ function TargetsSection({ targets, daily, monthly, token, onSaved, t }: TargetsS
         <button
           onClick={() => {
             setForm({
-              salesDaily: targets.salesDaily !== null ? String(targets.salesDaily) : '',
-              salesMonthly: targets.salesMonthly !== null ? String(targets.salesMonthly) : '',
-              purchasesDaily: targets.purchasesDaily !== null ? String(targets.purchasesDaily) : '',
-              purchasesMonthly: targets.purchasesMonthly !== null ? String(targets.purchasesMonthly) : '',
-              avgCheck: targets.avgCheck !== null ? String(targets.avgCheck) : '',
+              salesDaily: targets.salesDaily !== null ? (targets.salesDaily / 100).toFixed(2) : '',
+              salesMonthly: targets.salesMonthly !== null ? (targets.salesMonthly / 100).toFixed(2) : '',
+              purchasesDaily: targets.purchasesDaily !== null ? (targets.purchasesDaily / 100).toFixed(2) : '',
+              purchasesMonthly: targets.purchasesMonthly !== null ? (targets.purchasesMonthly / 100).toFixed(2) : '',
+              avgCheck: targets.avgCheck !== null ? (targets.avgCheck / 100).toFixed(2) : '',
             })
             setEditing(true)
           }}
@@ -482,7 +482,7 @@ function TargetMeter({ label, actual, target, t }: { label: string; actual: numb
     return (
       <div className="bg-slate-50 rounded-lg p-3">
         <p className="text-xs text-gray-500">{label}</p>
-        <p className="text-base font-bold text-gray-900 mt-1">RM {actual.toFixed(2)}</p>
+        <p className="text-base font-bold text-gray-900 mt-1">RM {(actual / 100).toFixed(2)}</p>
         <p className="text-xs text-gray-400 mt-1">{t('dashboard_noTargetSet')}</p>
       </div>
     )
@@ -494,8 +494,8 @@ function TargetMeter({ label, actual, target, t }: { label: string; actual: numb
     <div className="bg-slate-50 rounded-lg p-3">
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`text-base font-bold mt-1 ${isOver ? 'text-emerald-600' : 'text-gray-900'}`}>
-        RM {actual.toFixed(2)}
-        <span className="text-xs font-normal text-gray-400 ml-1">/ RM {target.toFixed(2)}</span>
+        RM {(actual / 100).toFixed(2)}
+        <span className="text-xs font-normal text-gray-400 ml-1">/ RM {(target / 100).toFixed(2)}</span>
       </p>
       <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
         <div
@@ -532,11 +532,11 @@ function MetricPair({
     <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
       <div>
         <p className="text-xs text-gray-400 font-medium">{label}</p>
-        <p className={`text-2xl font-bold mt-1 ${dailySignedColor}`}>RM {dailyValue.toFixed(2)}</p>
+        <p className={`text-2xl font-bold mt-1 ${dailySignedColor}`}>RM {(dailyValue / 100).toFixed(2)}</p>
       </div>
       <div className="border-t border-gray-100 pt-3">
         <p className="text-xs text-gray-400 font-medium">{monthlyLabel}</p>
-        <p className={`text-lg font-bold mt-0.5 ${signedColor}`}>RM {monthlyValue.toFixed(2)}</p>
+        <p className={`text-lg font-bold mt-0.5 ${signedColor}`}>RM {(monthlyValue / 100).toFixed(2)}</p>
       </div>
     </div>
   )
@@ -547,7 +547,7 @@ function ValueCard({ label, value, color }: { label: string; value: number; colo
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5">
       <p className="text-xs text-gray-500 font-medium">{label}</p>
-      <p className={`text-2xl font-bold mt-1.5 ${colorClass}`}>RM {value.toFixed(2)}</p>
+      <p className={`text-2xl font-bold mt-1.5 ${colorClass}`}>RM {(value / 100).toFixed(2)}</p>
     </div>
   )
 }
@@ -611,7 +611,7 @@ function DesktopFinishedGoodsTable({ items, t }: { items: FinishedGoodsItem[]; t
                 <td className="px-4 py-2.5 text-gray-900 font-medium">{item.name}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{item.finishedGoodsOnHand} {item.finishedGoodsUnit}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-emerald-600">
-                  {item.salePrice !== null ? `RM ${(item.finishedGoodsOnHand * item.salePrice).toFixed(2)}` : '—'}
+                  {item.salePrice !== null ? `RM ${(item.finishedGoodsOnHand * item.salePrice / 100).toFixed(2)}` : '—'}
                 </td>
               </tr>
             ))}
@@ -687,8 +687,8 @@ function MobileOverview({
       {/* Stock values */}
       {canUseFeature('dashboard.stock_values') && (
         <div className="grid grid-cols-2 gap-3">
-          <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${d.values.readyStockValue.toFixed(2)}`} valueClass="text-emerald-600" />
-          <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${d.values.rawMaterialValue.toFixed(2)}`} valueClass="text-brand-600" />
+          <MobileMetricCard label={t('dashboard_readyStockValue')} value={`RM ${(d.values.readyStockValue / 100).toFixed(2)}`} valueClass="text-emerald-600" />
+          <MobileMetricCard label={t('dashboard_rawMaterialValue')} value={`RM ${(d.values.rawMaterialValue / 100).toFixed(2)}`} valueClass="text-brand-600" />
         </div>
       )}
 
@@ -722,13 +722,13 @@ function MobilePairCard({
       <div className="flex-1">
         <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_today')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{label}</p>
-        <p className={`text-lg font-bold ${todayColor}`}>RM {todayValue.toFixed(2)}</p>
+        <p className={`text-lg font-bold ${todayColor}`}>RM {(todayValue / 100).toFixed(2)}</p>
       </div>
       <div className="w-px bg-gray-100 self-stretch" />
       <div className="flex-1">
         <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_thisMonth')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{monthLabel}</p>
-        <p className={`text-lg font-bold ${monthColor}`}>RM {monthValue.toFixed(2)}</p>
+        <p className={`text-lg font-bold ${monthColor}`}>RM {(monthValue / 100).toFixed(2)}</p>
       </div>
     </div>
   )
@@ -834,13 +834,13 @@ function FinishedGoodsList({ items, onNavigate, t }: { items: FinishedGoodsItem[
                 <div>
                   <p className="text-sm font-medium text-gray-900">{item.name}</p>
                   {item.salePrice !== null && (
-                    <p className="text-xs text-gray-400 mt-0.5">RM {item.salePrice.toFixed(2)} {t('dashboard_perUnit')}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">RM {(item.salePrice / 100).toFixed(2)} {t('dashboard_perUnit')}</p>
                   )}
                 </div>
                 <p className="text-sm font-semibold text-gray-900">{item.finishedGoodsOnHand} {item.finishedGoodsUnit}</p>
               </div>
               {item.salePrice !== null && (
-                <p className="text-xs text-emerald-600 mt-1">{t('dashboard_value')} RM {(item.finishedGoodsOnHand * item.salePrice).toFixed(2)}</p>
+                <p className="text-xs text-emerald-600 mt-1">{t('dashboard_value')} RM {(item.finishedGoodsOnHand * item.salePrice / 100).toFixed(2)}</p>
               )}
             </li>
           ))}
@@ -907,7 +907,7 @@ function SalesBarChart({ days }: { days: ChartDay[] }) {
       {/* Legend: max value */}
       <div className="flex justify-between mt-1 px-0.5">
         <span className="text-[10px] text-gray-400">0</span>
-        <span className="text-[10px] text-gray-400">RM {maxSales >= 1000 ? `${(maxSales / 1000).toFixed(1)}k` : maxSales.toFixed(0)}</span>
+        <span className="text-[10px] text-gray-400">RM {maxSales >= 100000 ? `${(maxSales / 100000).toFixed(1)}k` : (maxSales / 100).toFixed(0)}</span>
       </div>
     </div>
   )

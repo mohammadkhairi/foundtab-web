@@ -79,7 +79,6 @@ export default function OcrReviewPage() {
   const { canUseFeature, isAccessible } = useFeatureFlags()
   const canTrackMaterials = isAccessible('rawMaterials')
   const fileRef = useRef<HTMLInputElement>(null)
-  const cameraRef = useRef<HTMLInputElement>(null)
 
   const [phase, setPhase] = useState<Phase>('upload')
   const [uploading, setUploading] = useState(false)
@@ -479,8 +478,8 @@ export default function OcrReviewPage() {
           ...(purchasedAs ? { purchasedAs } : {}),
           quantity: item.quantity > 0 ? item.quantity : 1,
           purchaseUnit: (item.unit || 'pcs').trim().slice(0, 20),
-          ...(item.unitPrice !== null && item.unitPrice >= 0 ? { pricePerUnit: item.unitPrice } : {}),
-          ...(item.totalPrice !== null && item.totalPrice >= 0 ? { totalPrice: item.totalPrice } : {}),
+          ...(item.unitPrice !== null && item.unitPrice >= 0 ? { pricePerUnit: Math.round(item.unitPrice * 100) } : {}),
+          ...(item.totalPrice !== null && item.totalPrice >= 0 ? { totalPrice: Math.round(item.totalPrice * 100) } : {}),
         })
         variantQueue.push({ names: item.pendingVariantNames })
       }
@@ -495,7 +494,7 @@ export default function OcrReviewPage() {
 
     // Guard totalAmount — reject NaN/negative
     const parsedTotal = fields.totalAmount !== '' ? parseFloat(fields.totalAmount) : NaN
-    const totalAmount = !isNaN(parsedTotal) && parsedTotal >= 0 ? parsedTotal : undefined
+    const totalAmount = !isNaN(parsedTotal) && parsedTotal >= 0 ? Math.round(parsedTotal * 100) : undefined
 
     try {
       const draft = await apiFetch<{ id: string }>('/api/v1/purchases', {
@@ -658,23 +657,15 @@ export default function OcrReviewPage() {
                   <div className="flex gap-3 w-full">
                     <button
                       type="button"
-                      onClick={() => cameraRef.current?.click()}
+                      onClick={() => fileRef.current?.click()}
                       className="flex-1 bg-brand-500 text-white text-sm font-semibold py-2.5 rounded-xl"
                     >
                       {t('common_camera')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      className="flex-1 bg-gray-100 text-gray-700 text-sm font-semibold py-2.5 rounded-xl"
-                    >
-                      {t('common_gallery')}
                     </button>
                   </div>
                 </div>
               )}
             </div>
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelect} className="hidden" />
             <input ref={fileRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
             {error && <p className="text-sm text-red-600 text-center">{error}</p>}
             <button onClick={() => navigate('/purchases/new')} className="w-full text-brand-600 text-sm font-medium py-2">
