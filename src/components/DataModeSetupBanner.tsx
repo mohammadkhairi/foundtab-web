@@ -11,7 +11,7 @@ type Checklist = {
   recipesCount: number
 }
 
-export default function MethodologySetupBanner() {
+export default function DataModeSetupBanner() {
   const { token } = useAuth()
   const { isProductRecords } = useFeatureFlags()
   const navigate = useNavigate()
