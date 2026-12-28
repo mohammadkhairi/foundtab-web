@@ -47,3 +47,15 @@ This app is used by home-based food business owners who may not be tech-savvy:
 - Server state: TanStack Query (`useQuery`, `useMutation`)
 - UI state: React `useState` / `useReducer` in the component or feature
 - No global client state library (Redux, Zustand) unless proven necessary
+
+## PWA update behaviour
+
+Service worker mode is `prompt` (not autoUpdate). Do not change this.
+- Users see a "New version available. Refresh" banner (`src/components/UpdatePrompt.tsx`)
+- They are never force-reloaded mid-task
+- Changing back to `autoUpdate` leaves users on stale code with no way to update
+
+## UI rules
+
+- Every UI change must cover both mobile (`md:hidden` blocks) and desktop (`hidden md:block` blocks)
+- Money amounts are stored as integer cents — always use `centsToRm()` / `formatRm()` for display
