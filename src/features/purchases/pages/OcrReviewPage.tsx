@@ -139,17 +139,15 @@ export default function OcrReviewPage() {
     })
   }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, saveDraftToDb])
 
-  // Only fill totalAmount from item sum if OCR didn't extract a total
+  // Keep totalAmount in sync with items — recalculate whenever items are added, removed, or changed
   useEffect(() => {
-    if (phase !== 'confirm' || canTrackMaterials) return
-    if (fields.totalAmount) return
     const total = reviewItems
       .filter((i) => !i.skipped && !isFeeItem(i.itemName))
       .reduce((sum, i) => sum + (i.totalPrice ?? 0), 0)
     if (total > 0) {
       setFields((prev) => ({ ...prev, totalAmount: total.toFixed(2) }))
     }
-  }, [phase, canTrackMaterials])
+  }, [reviewItems])
 
   // Derived item categories
   const feeItems = reviewItems.filter((i) => isFeeItem(i.itemName))
