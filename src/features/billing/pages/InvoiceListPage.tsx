@@ -6,6 +6,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import { env } from '../../../config/env'
 import { useT } from '../../../hooks/useT'
+import { centsToRm } from '../../../lib/money'
 
 type Invoice = {
   id: string
@@ -203,7 +204,7 @@ export default function InvoiceListPage() {
                         )}
                       </td>
                       <td className="px-4 py-3 font-medium text-gray-900">
-                        {inv.currency} {(inv.amount / 100).toFixed(2)}
+                        {inv.currency} {centsToRm(inv.amount)}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>

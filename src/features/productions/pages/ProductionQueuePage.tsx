@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useState, useRef } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
+import { formatRm } from '../../../lib/money'
 import { apiFetch } from '../../../lib/api'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import LoadingSpinner from '../../../components/LoadingSpinner'
@@ -309,10 +310,10 @@ export default function ProductionQueuePage() {
                       </div>
                       <div className="text-right shrink-0">
                         {total !== null && (
-                          <p className="text-sm font-semibold text-gray-900">RM {total.toFixed(2)}</p>
+                          <p className="text-sm font-semibold text-gray-900">RM {formatRm(total)}</p>
                         )}
                         {balance !== null && balance > 0 && (
-                          <p className="text-xs text-amber-600 font-medium mt-0.5">{t('orders_balanceAmt').replace('{amount}', balance.toFixed(2))}</p>
+                          <p className="text-xs text-amber-600 font-medium mt-0.5">{t('orders_balanceAmt').replace('{amount}', formatRm(balance))}</p>
                         )}
                         {balance !== null && balance <= 0 && (
                           <p className="text-xs text-emerald-600 font-medium mt-0.5">{t('orders_paidLabel')}</p>

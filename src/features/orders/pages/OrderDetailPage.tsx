@@ -8,7 +8,7 @@ import ErrorState from '../../../components/ErrorState'
 import { useT } from '../../../hooks/useT'
 import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
-import { centsToRm } from '../../../lib/money'
+import { centsToRm, formatRm } from '../../../lib/money'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 
 type OrderItem = {
@@ -515,7 +515,7 @@ export default function OrderDetailPage() {
           {totalNum !== null && (
             <div className="border-t border-gray-100 pt-3 flex justify-between">
               <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-              <p className="text-sm font-semibold text-gray-900">RM {totalNum.toFixed(2)}</p>
+              <p className="text-sm font-semibold text-gray-900">RM {centsToRm(order.totalAmount)}</p>
             </div>
           )}
           {(order.amountPaid !== null || order.paymentMethod || balance !== null) && (
@@ -536,7 +536,7 @@ export default function OrderDetailPage() {
                 <div className="flex justify-between text-sm">
                   <p className="text-gray-500">{t('orders_balance')}</p>
                   <p className={`font-semibold ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                    {balance > 0 ? `RM ${balance.toFixed(2)}` : t('orders_paidInFull')}
+                    {balance > 0 ? `RM ${formatRm(balance)}` : t('orders_paidInFull')}
                   </p>
                 </div>
               )}
@@ -641,7 +641,7 @@ export default function OrderDetailPage() {
                 <div className="border-t border-gray-100 pt-3 mt-1 flex justify-between">
                   <p className="text-sm font-bold text-gray-900">{t('orders_totalAmount')}</p>
                   <p className="text-sm font-bold text-gray-900 tabular-nums">
-                    RM {totalNum.toFixed(2)}
+                    RM {centsToRm(order.totalAmount)}
                   </p>
                 </div>
               )}
@@ -663,7 +663,7 @@ export default function OrderDetailPage() {
                     <div className="flex justify-between text-sm">
                       <p className="text-gray-500">{t('orders_balance')}</p>
                       <p className={`font-semibold tabular-nums ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                        {balance > 0 ? `RM ${balance.toFixed(2)}` : t('orders_paidInFull')}
+                        {balance > 0 ? `RM ${formatRm(balance)}` : t('orders_paidInFull')}
                       </p>
                     </div>
                   )}
@@ -730,7 +730,7 @@ export default function OrderDetailPage() {
           {order.items.map((item, i) => (
             <div key={i} className="flex justify-between text-xs">
               <span className="text-gray-800">{item.itemName} <span className="text-gray-400">×{parseFloat(item.quantity)}</span></span>
-              <span className="tabular-nums">RM {(item.totalPrice / 100).toFixed(2)}</span>
+              <span className="tabular-nums">RM {centsToRm(item.totalPrice)}</span>
             </div>
           ))}
         </div>
@@ -739,19 +739,19 @@ export default function OrderDetailPage() {
           {totalNum !== null && (
             <div className="flex justify-between font-bold text-sm">
               <span>{t('orders_printLabelTotal')}</span>
-              <span className="tabular-nums">RM {totalNum.toFixed(2)}</span>
+              <span className="tabular-nums">RM {centsToRm(order.totalAmount)}</span>
             </div>
           )}
           {paidNum !== null && (
             <div className="flex justify-between text-gray-700">
               <span>{t('orders_amountPaid')}</span>
-              <span className="tabular-nums">RM {paidNum.toFixed(2)}</span>
+              <span className="tabular-nums">RM {centsToRm(order.amountPaid)}</span>
             </div>
           )}
           {balance !== null && balance > 0 && (
             <div className="flex justify-between font-semibold text-gray-900">
               <span>{t('orders_balanceDue')}</span>
-              <span className="tabular-nums">RM {balance.toFixed(2)}</span>
+              <span className="tabular-nums">RM {formatRm(balance)}</span>
             </div>
           )}
           {balance !== null && balance <= 0 && (
