@@ -40,7 +40,7 @@ import EventDispatchListPage from './features/eventDispatches/pages/EventDispatc
 import EventDispatchFormPage from './features/eventDispatches/pages/EventDispatchFormPage'
 import EventDispatchDetailPage from './features/eventDispatches/pages/EventDispatchDetailPage'
 import InvoiceListPage from './features/billing/pages/InvoiceListPage'
-import MethodologySetupBanner from './components/MethodologySetupBanner'
+import DataModeSetupBanner from './components/DataModeSetupBanner'
 import SalesListPage from './features/sales/pages/SalesListPage'
 import SalesFormPage from './features/sales/pages/SalesFormPage'
 import SalesDetailPage from './features/sales/pages/SalesDetailPage'
@@ -69,7 +69,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     <div className="md:flex min-h-screen bg-brand-50">
       <DesktopSidebar />
       <div className="flex-1 min-w-0 flex flex-col">
-        <MethodologySetupBanner />
+        <DataModeSetupBanner />
         <main className="flex-1 pb-20 md:pb-0">
           {children}
         </main>

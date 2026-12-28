@@ -6,7 +6,7 @@ import { env } from '../config/env'
 
 export type Plan = 'TRIAL' | 'STARTER' | 'GROWTH' | 'ADVANCE' | 'PRO'
 export type OrgMode = 'TRIAL' | 'PAID'
-export type Methodology = 'NAME_ONLY' | 'PRODUCT_RECORDS'
+export type DataMode = 'NAME_ONLY' | 'PRODUCT_RECORDS'
 
 export type ModuleStatus = {
   key: string
@@ -20,7 +20,7 @@ export type ModuleStatus = {
 type FlagsResponse = {
   plan: Plan
   mode: OrgMode
-  methodology: Methodology
+  dataMode: DataMode
   modules: ModuleStatus[]
   features: Record<string, boolean>
   subscriptionEndsAt: string | null
@@ -29,7 +29,7 @@ type FlagsResponse = {
 type ContextValue = {
   plan: Plan
   mode: OrgMode
-  methodology: Methodology
+  dataMode: DataMode
   modules: ModuleStatus[]
   features: Record<string, boolean>
   subscriptionEndsAt: string | null
@@ -55,7 +55,7 @@ const DEFAULT_MODULES: ModuleStatus[] = [
 const DEFAULT_CTX: ContextValue = {
   plan: 'STARTER',
   mode: 'PAID',
-  methodology: 'NAME_ONLY',
+  dataMode: 'NAME_ONLY',
   modules: DEFAULT_MODULES,
   features: {},
   subscriptionEndsAt: null,
@@ -122,7 +122,7 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
 
   const plan = data?.plan ?? 'STARTER'
   const mode: OrgMode = data?.mode ?? 'PAID'
-  const methodology: Methodology = data?.methodology ?? 'NAME_ONLY'
+  const dataMode: DataMode = data?.dataMode ?? 'NAME_ONLY'
   const modules = data?.modules ?? DEFAULT_MODULES
   const features = data?.features ?? {}
   const subscriptionEndsAt = data?.subscriptionEndsAt ?? null
@@ -145,15 +145,15 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
   }
 
   function isNameOnly() {
-    return methodology === 'NAME_ONLY'
+    return dataMode === 'NAME_ONLY'
   }
 
   function isProductRecords() {
-    return methodology === 'PRODUCT_RECORDS'
+    return dataMode === 'PRODUCT_RECORDS'
   }
 
   return (
-    <FeatureFlagsContext.Provider value={{ plan, mode, methodology, modules, features, subscriptionEndsAt, loading: isPending, isAccessible, isLocked, canUseFeature, isNameOnly, isProductRecords }}>
+    <FeatureFlagsContext.Provider value={{ plan, mode, dataMode, modules, features, subscriptionEndsAt, loading: isPending, isAccessible, isLocked, canUseFeature, isNameOnly, isProductRecords }}>
       {children}
     </FeatureFlagsContext.Provider>
   )
