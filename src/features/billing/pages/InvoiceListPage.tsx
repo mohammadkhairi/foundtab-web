@@ -55,7 +55,7 @@ function fmt(iso: string | null): string {
 
 export default function InvoiceListPage() {
   const { token } = useAuth()
-  const { plan, subscriptionEndsAt } = useFeatureFlags()
+  const { plan, mode, subscriptionEndsAt } = useFeatureFlags()
   const t = useT()
 
   const { data: orgProfile } = useQuery({
@@ -88,7 +88,7 @@ export default function InvoiceListPage() {
   if (isError) return <div className="p-6"><ErrorState message="Failed to load invoices." /></div>
 
   const billingCycle = orgProfile?.billingCycle ?? null
-  const isTrial = plan === 'TRIAL'
+  const isTrial = mode === 'TRIAL'
   const nextRenewal = orgProfile?.nextRenewalAt ?? null
 
   return (
