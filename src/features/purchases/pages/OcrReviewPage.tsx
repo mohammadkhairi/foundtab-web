@@ -7,6 +7,7 @@ import SearchableSelect from '../../../components/SearchableSelect'
 import UnitSelect from '../../../components/UnitSelect'
 import { useUserPreferences } from '../../../contexts/UserPreferencesContext'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { formatRm } from '../../../lib/money'
 import type { RawMaterial } from '../../../types'
 
 type OcrItem = {
@@ -761,7 +762,7 @@ export default function OcrReviewPage() {
                     <p className="text-xs text-gray-400 mb-1">{currentUnmatchedItem.itemName}</p>
                     <p className="text-sm text-gray-600">
                       {currentUnmatchedItem.quantity} {currentUnmatchedItem.unit}
-                      {currentUnmatchedItem.totalPrice ? ` · RM ${currentUnmatchedItem.totalPrice.toFixed(2)}` : ''}
+                      {currentUnmatchedItem.totalPrice ? ` · RM ${formatRm(currentUnmatchedItem.totalPrice)}` : ''}
                     </p>
                     <div className="mt-4">
                       <p className="text-sm font-medium text-gray-900 mb-3">Is this the same as:</p>
@@ -793,7 +794,7 @@ export default function OcrReviewPage() {
                       <p className="text-xs text-gray-400 mb-1">{currentUnmatchedItem.itemName}</p>
                       <p className="text-sm text-gray-600">
                         {currentUnmatchedItem.quantity} {currentUnmatchedItem.unit}
-                        {currentUnmatchedItem.totalPrice ? ` · RM ${currentUnmatchedItem.totalPrice.toFixed(2)}` : ''}
+                        {currentUnmatchedItem.totalPrice ? ` · RM ${formatRm(currentUnmatchedItem.totalPrice)}` : ''}
                       </p>
                     </div>
                     <div>
@@ -1001,7 +1002,7 @@ export default function OcrReviewPage() {
                           </p>
                           <p className={`text-xs mt-0.5 ${included ? 'text-gray-500' : 'text-gray-300'}`}>
                             {item.quantity} {item.unit}
-                            {item.totalPrice !== null && item.totalPrice > 0 ? ` · RM ${item.totalPrice.toFixed(2)}` : ''}
+                            {item.totalPrice !== null && item.totalPrice > 0 ? ` · RM ${formatRm(item.totalPrice)}` : ''}
                           </p>
                         </div>
                       </button>

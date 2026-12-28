@@ -7,6 +7,7 @@ import { useT } from '../../../hooks/useT'
 import SearchableSelect from '../../../components/SearchableSelect'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import type { Product, MenuItem, ListResponse } from '../../../types'
+import { formatRm } from '../../../lib/money'
 
 type OrderItem = {
   itemType: 'CATALOGUE' | 'PRODUCT'
@@ -485,7 +486,7 @@ export default function OrderFormPage() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
               <div className="flex justify-between items-center">
                 <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                <p className="text-sm font-semibold text-gray-900">RM {totalAmount.toFixed(2)}</p>
+                <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalAmount)}</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -504,7 +505,7 @@ export default function OrderFormPage() {
                 <div className="flex justify-between items-center pt-2 border-t border-gray-100">
                   <p className="text-sm text-gray-600">{t('orders_balance')}</p>
                   <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
-                    RM {balance.toFixed(2)}
+                    RM {formatRm(balance)}
                   </p>
                 </div>
               )}
@@ -614,7 +615,7 @@ export default function OrderFormPage() {
                   <div className="pt-4 mt-4 border-t border-gray-100 space-y-3">
                     <div className="flex justify-between items-center">
                       <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                      <p className="text-sm font-semibold text-gray-900">RM {totalAmount.toFixed(2)}</p>
+                      <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalAmount)}</p>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -633,7 +634,7 @@ export default function OrderFormPage() {
                       <div className="flex justify-between items-center pt-2 border-t border-gray-100">
                         <p className="text-sm text-gray-600">{t('orders_balance')}</p>
                         <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
-                          RM {balance.toFixed(2)}
+                          RM {formatRm(balance)}
                         </p>
                       </div>
                     )}

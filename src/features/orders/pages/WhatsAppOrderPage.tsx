@@ -4,6 +4,7 @@ import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { formatRm } from '../../../lib/money'
 
 type ParsedItem = {
   itemName: string
@@ -416,7 +417,7 @@ export default function WhatsAppOrderPage() {
               {parsed.totalAmount !== null && (
                 <div className="border-t border-gray-100 mt-3 pt-3 flex justify-between">
                   <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                  <p className="text-sm font-semibold text-gray-900">RM {parsed.totalAmount.toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-gray-900">RM {formatRm(parsed.totalAmount)}</p>
                 </div>
               )}
             </div>
@@ -496,13 +497,13 @@ export default function WhatsAppOrderPage() {
                 {savedOrder.total !== null && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Total</span>
-                    <span className="font-medium text-gray-900">RM {savedOrder.total.toFixed(2)}</span>
+                    <span className="font-medium text-gray-900">RM {formatRm(savedOrder.total)}</span>
                   </div>
                 )}
                 {savedOrder.balance !== null && savedOrder.balance > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Balance due</span>
-                    <span className="font-semibold text-amber-600">RM {savedOrder.balance.toFixed(2)}</span>
+                    <span className="font-semibold text-amber-600">RM {formatRm(savedOrder.balance)}</span>
                   </div>
                 )}
                 {savedOrder.balance !== null && savedOrder.balance <= 0 && (
