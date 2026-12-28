@@ -42,6 +42,7 @@ import EventDispatchDetailPage from './features/eventDispatches/pages/EventDispa
 import InvoiceListPage from './features/billing/pages/InvoiceListPage'
 import DataModeSetupBanner from './components/DataModeSetupBanner'
 import InvoiceReminderBanner from './components/InvoiceReminderBanner'
+import UpdatePrompt from './components/UpdatePrompt'
 import SalesListPage from './features/sales/pages/SalesListPage'
 import SalesFormPage from './features/sales/pages/SalesFormPage'
 import SalesDetailPage from './features/sales/pages/SalesDetailPage'
@@ -72,6 +73,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         <InvoiceReminderBanner />
         <DataModeSetupBanner />
+        <UpdatePrompt />
         <main className="flex-1 pb-20 md:pb-0">
           {children}
         </main>
