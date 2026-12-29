@@ -34,6 +34,27 @@ function emptyItem(): EditableItem {
   return { itemName: '', quantity: 1, pricePerUnit: null, totalPrice: null, productId: null, productName: null }
 }
 
+const ORDER_TEMPLATE = `Name:
+Phone:
+Address:
+Date of Delivery:
+Time Required:
+
+Order List :-
+1.
+2.
+`
+
+function downloadOrderTemplate() {
+  const blob = new Blob([ORDER_TEMPLATE], { type: 'text/plain' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'order-template.txt'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export default function WhatsAppOrderPage() {
   const navigate = useNavigate()
   const { refreshToken } = useAuth()
@@ -225,6 +246,16 @@ export default function WhatsAppOrderPage() {
             <div className="bg-green-50 border border-green-200 rounded-2xl p-4 text-sm text-green-800">
               {t('orders_whatsappDesc')}
             </div>
+
+            <button
+              onClick={downloadOrderTemplate}
+              className="flex items-center gap-2 text-sm text-brand-600 font-medium border border-brand-200 bg-white rounded-xl px-4 py-2.5 hover:bg-brand-50 transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download order template
+            </button>
 
             <textarea
               value={message}

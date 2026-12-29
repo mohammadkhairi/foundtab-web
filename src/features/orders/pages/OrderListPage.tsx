@@ -17,6 +17,27 @@ import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import { centsToRm } from '../../../lib/money'
 import type { Order, ListResponse } from '../../../types'
 
+const ORDER_TEMPLATE = `Name:
+Phone:
+Address:
+Date of Delivery:
+Time Required:
+
+Order List :-
+1.
+2.
+`
+
+function downloadOrderTemplate() {
+  const blob = new Blob([ORDER_TEMPLATE], { type: 'text/plain' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'order-template.txt'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 const STATUS_COLORS: Record<string, string> = {
   PENDING: 'bg-amber-100 text-amber-700',
   CONFIRMED: 'bg-brand-100 text-brand-700',
@@ -135,6 +156,7 @@ export default function OrderListPage() {
             options={[
               { label: t('orders_add'), onClick: () => navigate('/orders/new') },
               { label: t('orders_whatsapp'), onClick: () => navigate('/orders/whatsapp') },
+              { label: 'Download template', onClick: downloadOrderTemplate },
             ]}
           />
         </div>
