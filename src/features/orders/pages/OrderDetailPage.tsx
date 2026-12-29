@@ -815,15 +815,16 @@ export default function OrderDetailPage() {
         </p>
       </div>
 
-      {/* ── Desktop layout (section dividers) ── */}
+      {/* ── Desktop layout ── */}
       <div className="hidden md:block print:hidden">
-        {produceBanner && <div className="px-6 pt-5">{produceBanner}</div>}
+        <div className="max-w-5xl mx-auto px-8 py-6 space-y-5">
 
-        {/* Order progress — desktop */}
-        {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
-          <div className="px-6 pt-5">
-            <div className="bg-gray-50 rounded-xl border border-gray-100 px-5 py-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t('orders_progressLabel')}</p>
+          {produceBanner}
+
+          {/* Order progress */}
+          {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && canUseFeature('sales.order_status_flow') && (
+            <div className="bg-white border border-gray-100 rounded-2xl px-6 py-4">
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">{t('orders_progressLabel')}</p>
               <div className="flex items-center">
                 {(['PENDING', 'CONFIRMED', 'PROCESSING', 'READY'] as const).map((s, i) => {
                   const labels: Record<string, string> = {
@@ -851,79 +852,129 @@ export default function OrderDetailPage() {
                 })}
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Customer */}
-        <div className="px-6 py-5">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{t('orders_customer')}</p>
-          <p className="text-sm font-medium text-gray-900">{order.customerName ?? t('orders_noName')}</p>
-          {safePhone && (
-            <a href={`tel:${safePhone}`} className="text-sm text-brand-600 mt-0.5 block">
-              {safePhone}
-            </a>
           )}
-          <p className="text-sm text-gray-600 mt-0.5">
-            {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
-          </p>
-          {(order.covers || order.fulfillmentDate) && (
-            <div className="mt-2 flex gap-4 text-xs text-gray-400">
-              {order.covers && <span>{order.covers} customer{order.covers !== 1 ? 's' : ''}</span>}
-              {order.fulfillmentDate && <span className="text-blue-600">{t('orders_dueDate').replace('{date}', formatDate(order.fulfillmentDate))}</span>}
-            </div>
-          )}
-        </div>
 
-        <div className="border-t border-gray-100" />
+          {/* Two-column body */}
+          <div className="grid grid-cols-[1fr_2fr] gap-5 items-start">
 
-        {/* Order items */}
-        <div className="px-6 py-5">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">{t('orders_items')}</p>
-          {order.items.length === 0 ? (
-            <p className="text-sm text-gray-400">{t('orders_noItems')}</p>
-          ) : (
-            <div className="space-y-3">
-              {order.items.map((item, i) => (
-                <div key={i} className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-sm text-gray-800">{item.itemName}</p>
-                    <p className="text-xs text-gray-400">x{parseFloat(item.quantity)}</p>
-                  </div>
-                  <p className="text-sm text-gray-700 whitespace-nowrap tabular-nums">
-                    RM {centsToRm(item.totalPrice)}
+            {/* Left column — customer + meta */}
+            <div className="space-y-4">
+              <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('orders_customer')}</p>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-gray-900">{order.customerName ?? t('orders_noName')}</p>
+                  {safePhone && (
+                    <a href={`tel:${safePhone}`} className="text-sm text-brand-600 block">
+                      {safePhone}
+                    </a>
+                  )}
+                  <p className="text-sm text-gray-600">
+                    {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
                   </p>
                 </div>
-              ))}
-              {totalNum !== null && (
-                <div className="border-t border-gray-100 pt-3 mt-1 flex justify-between">
-                  <p className="text-sm font-bold text-gray-900">{t('orders_totalAmount')}</p>
-                  <p className="text-sm font-bold text-gray-900 tabular-nums">
-                    RM {centsToRm(order.totalAmount)}
-                  </p>
+                {(order.covers || order.fulfillmentDate) && (
+                  <div className="pt-2 border-t border-gray-100 space-y-1">
+                    {order.fulfillmentDate && (
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-gray-400">{t('orders_deliveryDate')}</span>
+                        <span className="text-blue-600 font-medium">{formatDate(order.fulfillmentDate)}</span>
+                      </div>
+                    )}
+                    {order.covers && (
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-gray-400">Covers</span>
+                        <span className="text-gray-700 font-medium">{order.covers}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-2">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Order info</p>
+                <div className="text-xs text-gray-500 space-y-1.5">
+                  <div className="flex justify-between">
+                    <span>Received</span>
+                    <span className="text-gray-700 font-medium">{formatDateTime(order.createdAt)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Channel</span>
+                    <span className="text-gray-700 font-medium">{order.channel}</span>
+                  </div>
+                  {order.fulfillmentType && (
+                    <div className="flex justify-between">
+                      <span>Fulfillment</span>
+                      <span className="text-gray-700 font-medium">{order.fulfillmentType}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {order.notes && (
+                <div className="bg-white border border-gray-100 rounded-2xl p-5">
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">{t('orders_notes')}</p>
+                  <p className="text-sm text-gray-700 leading-relaxed">{order.notes}</p>
                 </div>
               )}
-              {paymentSection}
+
+              <div className="pt-1">
+                {utilityButtons}
+              </div>
             </div>
-          )}
-        </div>
 
-        {order.notes && (
-          <>
-            <div className="border-t border-gray-100" />
-            <div className="px-6 py-5">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{t('orders_notes')}</p>
-              <p className="text-sm text-gray-700">{order.notes}</p>
+            {/* Right column — items + payment */}
+            <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
+              {/* Items table */}
+              <div className="px-6 pt-5 pb-3">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">{t('orders_items')}</p>
+                {order.items.length === 0 ? (
+                  <p className="text-sm text-gray-400">{t('orders_noItems')}</p>
+                ) : (
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-100">
+                        <th className="text-left text-xs font-medium text-gray-400 pb-2 pr-4">Item</th>
+                        <th className="text-right text-xs font-medium text-gray-400 pb-2 pr-4 w-12">Qty</th>
+                        <th className="text-right text-xs font-medium text-gray-400 pb-2 pr-4 w-28">Unit price</th>
+                        <th className="text-right text-xs font-medium text-gray-400 pb-2 w-24">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {order.items.map((item, i) => (
+                        <tr key={i}>
+                          <td className="py-2.5 pr-4">
+                            <p className="text-sm text-gray-800">{item.itemName}</p>
+                          </td>
+                          <td className="py-2.5 pr-4 text-right">
+                            <p className="text-sm text-gray-500 tabular-nums">{parseFloat(item.quantity)}</p>
+                          </td>
+                          <td className="py-2.5 pr-4 text-right">
+                            <p className="text-sm text-gray-500 tabular-nums">RM {centsToRm(item.pricePerUnit)}</p>
+                          </td>
+                          <td className="py-2.5 text-right">
+                            <p className="text-sm text-gray-800 font-medium tabular-nums">RM {centsToRm(item.totalPrice)}</p>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    {totalNum !== null && (
+                      <tfoot>
+                        <tr className="border-t border-gray-200">
+                          <td colSpan={3} className="pt-3 pr-4 text-sm font-bold text-gray-900">{t('orders_totalAmount')}</td>
+                          <td className="pt-3 text-right text-sm font-bold text-gray-900 tabular-nums">RM {centsToRm(order.totalAmount)}</td>
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                )}
+              </div>
+
+              {/* Payment section */}
+              <div className="px-6 pb-5">
+                {paymentSection}
+              </div>
             </div>
-          </>
-        )}
-
-        <div className="border-t border-gray-100" />
-
-        <div className="px-6 py-4 space-y-3">
-          {utilityButtons}
-          <p className="text-xs text-gray-400">
-            {t('orders_receivedAt')} {formatDateTime(order.createdAt)} · {t('orders_sourceLabel')} {order.channel}
-          </p>
+          </div>
         </div>
       </div>
 
