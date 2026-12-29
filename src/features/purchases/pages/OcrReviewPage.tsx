@@ -682,15 +682,13 @@ export default function OcrReviewPage() {
                 <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_supplier')}</label>
                 <input type="text" value={fields.supplierName} onChange={updateField('supplierName')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_date')}</label>
-                  <input type="date" value={fields.receiptDate} onChange={updateField('receiptDate')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
-                  <input type="number" inputMode="decimal" min="0" step="0.01" value={fields.totalAmount} onChange={updateField('totalAmount')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_date')}</label>
+                <input type="date" value={fields.receiptDate} onChange={updateField('receiptDate')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
+                <input type="number" inputMode="decimal" min="0" step="0.01" value={fields.totalAmount} onChange={updateField('totalAmount')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
             </div>
 
@@ -948,26 +946,24 @@ export default function OcrReviewPage() {
                 <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_supplier')}</label>
                 <input type="text" value={fields.supplierName} onChange={updateField('supplierName')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_date')}</label>
-                  <input type="date" value={fields.receiptDate} onChange={updateField('receiptDate')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                  {!fields.receiptDate && (
-                    <p className="text-[11px] text-amber-600 mt-1">Date not found — will save as today</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    value={fields.totalAmount}
-                    onChange={updateField('totalAmount')}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_date')}</label>
+                <input type="date" value={fields.receiptDate} onChange={updateField('receiptDate')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                {!fields.receiptDate && (
+                  <p className="text-[11px] text-amber-600 mt-1">Date not found — will save as today</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={fields.totalAmount}
+                  onChange={updateField('totalAmount')}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
               </div>
             </div>
 
