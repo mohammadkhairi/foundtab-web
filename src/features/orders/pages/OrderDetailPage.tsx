@@ -105,7 +105,6 @@ export default function OrderDetailPage() {
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [showStatusModal, setShowStatusModal] = useState(false)
   const [pendingStatus, setPendingStatus] = useState<string | null>(null)
-  const [copyDone, setCopyDone] = useState(false)
   const [addressCopied, setAddressCopied] = useState(false)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
   const [paymentAmount, setPaymentAmount] = useState('')
@@ -268,25 +267,6 @@ export default function OrderDetailPage() {
     URL.revokeObjectURL(url)
   }
 
-  function copyLalamove() {
-    if (!order) return
-    const lines: string[] = []
-    if (order.customerName) lines.push(order.customerName)
-    if (order.customerPhone) lines.push(order.customerPhone)
-    if (order.customerAddress) lines.push(order.customerAddress)
-    lines.push('')
-    order.items.forEach((item) => {
-      lines.push(`${item.itemName} x${parseFloat(item.quantity)}`)
-    })
-    if (order.notes) {
-      lines.push('')
-      lines.push(`Note: ${order.notes}`)
-    }
-    void navigator.clipboard.writeText(lines.join('\n')).then(() => {
-      setCopyDone(true)
-      setTimeout(() => setCopyDone(false), 2000)
-    })
-  }
 
   function copyAddress() {
     if (!order?.customerAddress) return
@@ -562,15 +542,6 @@ export default function OrderDetailPage() {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
         {t('orders_exportCsv')}
-      </button>
-      <button
-        onClick={copyLalamove}
-        className="flex items-center gap-1.5 text-xs font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors bg-white"
-      >
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-        </svg>
-        {copyDone ? t('orders_copyLalamoveDone') : t('orders_copyLalamove')}
       </button>
       <button
         onClick={handlePrint}
