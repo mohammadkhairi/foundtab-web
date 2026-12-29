@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
@@ -45,6 +45,7 @@ export default function WhatsAppOrderPage() {
   const [parsed, setParsed] = useState<ParsedOrder | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const isSavingRef = useRef(false)
   const [savedOrder, setSavedOrder] = useState<{ id: string; customerName: string; total: number | null; balance: number | null } | null>(null)
 
   // Editable fields
@@ -160,9 +161,10 @@ export default function WhatsAppOrderPage() {
   }
 
   async function handleConfirm() {
-    if (!parsed) return
+    if (!parsed || isSavingRef.current) return
     const freshToken = await refreshToken()
     if (!freshToken) return
+    isSavingRef.current = true
     setSaving(true)
     setError(null)
     const totalAmountRm = parsed.totalAmount ?? undefined
@@ -198,6 +200,7 @@ export default function WhatsAppOrderPage() {
       setError(err instanceof ApiError ? err.message : t('orders_errorSaveOrder'))
     } finally {
       setSaving(false)
+      isSavingRef.current = false
     }
   }
 
