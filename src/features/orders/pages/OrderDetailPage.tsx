@@ -10,6 +10,7 @@ import { useFormatDate } from '../../../hooks/useFormatDate'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import { centsToRm, formatRm } from '../../../lib/money'
 import ConfirmDialog from '../../../components/ConfirmDialog'
+import { todayMYT } from '../../../lib/date'
 
 type OrderItem = {
   itemName: string
@@ -112,6 +113,7 @@ export default function OrderDetailPage() {
   const [paymentNotes, setPaymentNotes] = useState('')
   const [paymentSaving, setPaymentSaving] = useState(false)
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  const [showPaymentHistory, setShowPaymentHistory] = useState(false)
 
   const STATUS_LABELS: Record<string, string> = {
     PENDING: t('orders_pending'),
@@ -363,12 +365,25 @@ export default function OrderDetailPage() {
         </div>
       ) : null}
 
+      {/* Payment history button — only when payment records exist */}
+      {payments.length > 0 && (
+        <button
+          onClick={() => setShowPaymentHistory(true)}
+          className="flex items-center gap-1.5 text-xs text-brand-600 font-medium hover:underline"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          View payment history
+        </button>
+      )}
+
       {/* Record payment button + inline form */}
       {canRecordPayment && !showPaymentForm && (
         <button
           onClick={() => {
             setPaymentAmount(balance != null ? formatRm(balance) : '')
-            setPaymentDate(new Date().toISOString().slice(0, 10))
+            setPaymentDate(todayMYT())
             setShowPaymentForm(true)
           }}
           className="w-full text-sm font-medium text-brand-600 border border-brand-200 rounded-lg px-3 py-2 hover:bg-brand-50 transition-colors"
@@ -600,10 +615,86 @@ export default function OrderDetailPage() {
     </div>
   ) : null
 
+  const paymentHistoryModal = showPaymentHistory ? (
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40" onClick={() => setShowPaymentHistory(false)}>
+      <div
+        className="bg-white rounded-t-2xl md:rounded-2xl w-full max-w-sm md:max-w-md p-5 space-y-4 max-h-[80vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal header */}
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-gray-900">Payment History</h2>
+          <button onClick={() => setShowPaymentHistory(false)} className="text-gray-400 hover:text-gray-600">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Timeline */}
+        <div className="overflow-y-auto flex-1 -mx-1 px-1">
+          {payments.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-6">No payments recorded yet.</p>
+          ) : (
+            <ol className="relative border-l-2 border-gray-100 ml-3 space-y-5 py-1">
+              {[...payments].sort((a, b) => a.paidAt.localeCompare(b.paidAt)).map((p, i) => (
+                <li key={p.id} className="ml-5">
+                  {/* Timeline dot */}
+                  <div className={`absolute -left-[9px] w-4 h-4 rounded-full border-2 border-white flex items-center justify-center ${i === payments.length - 1 ? 'bg-brand-500' : 'bg-gray-300'}`}>
+                    <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                  </div>
+                  <div className="bg-gray-50 rounded-xl px-3 py-2.5 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-gray-900 tabular-nums">RM {centsToRm(p.amount)}</p>
+                      {p.paymentMethod && (
+                        <span className="text-xs bg-white border border-gray-200 text-gray-600 px-2 py-0.5 rounded-full">
+                          {PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-400">{p.paidAt}</p>
+                    {p.notes && <p className="text-xs text-gray-500 italic">{p.notes}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        {/* Summary */}
+        {payments.length > 0 && (
+          <div className="border-t border-gray-100 pt-3 space-y-1.5">
+            {totalNum !== null && (
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Order total</span>
+                <span className="tabular-nums font-medium text-gray-700">RM {centsToRm(order.totalAmount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Total paid</span>
+              <span className="tabular-nums font-medium text-emerald-700">RM {centsToRm(totalPaidCents)}</span>
+            </div>
+            {balance !== null && (
+              <div className="flex justify-between text-sm font-semibold">
+                <span className={balance > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+                  {balance > 0 ? 'Remaining' : 'Paid in full'}
+                </span>
+                <span className={`tabular-nums ${balance > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  {balance > 0 ? `RM ${formatRm(balance)}` : '✓'}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  ) : null
+
   return (
     <div className="min-h-screen bg-brand-50 md:bg-white pb-48 md:pb-28">
       {cancelModal}
       {statusModal}
+      {paymentHistoryModal}
 
       {/* Header */}
       <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-3 md:py-4 sticky top-0 z-10 print:hidden">
