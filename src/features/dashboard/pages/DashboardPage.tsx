@@ -652,21 +652,18 @@ function MobileOverview({
         <MobilePairCard
           label={t('dashboard_dailySales')}
           todayValue={d.daily.sales}
-          monthLabel={t('dashboard_monthlySales')}
           monthValue={d.monthly.sales}
           color="brand"
         />
         <MobilePairCard
           label={t('dashboard_dailyPurchases')}
           todayValue={d.daily.purchases}
-          monthLabel={t('dashboard_monthlyPurchases')}
           monthValue={d.monthly.purchases}
           color="violet"
         />
         <MobilePairCard
           label={t('dashboard_dailyGrossProfit')}
           todayValue={d.daily.grossProfit}
-          monthLabel={t('dashboard_monthlyGrossProfit')}
           monthValue={d.monthly.grossProfit}
           color="emerald"
           signed
@@ -703,11 +700,10 @@ function MobileOverview({
 }
 
 function MobilePairCard({
-  label, todayValue, monthLabel, monthValue, color, signed,
+  label, todayValue, monthValue, color, signed,
 }: {
   label: string
   todayValue: number
-  monthLabel: string
   monthValue: number
   color: 'brand' | 'violet' | 'emerald'
   signed?: boolean
