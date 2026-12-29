@@ -102,11 +102,8 @@ export default function DashboardPage() {
     enabled: !!token,
   })
 
-  const chartFrom = (() => {
-    const now = new Date()
-    return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  })()
-  const chartTo = new Date().toISOString().slice(0, 10)
+  const chartTo = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
+  const chartFrom = chartTo.slice(0, 7) + '-01'
 
   const { data: chartDays = [] } = useQuery({
     queryKey: ['dashboard-sales-chart', chartFrom, chartTo],
@@ -528,15 +525,16 @@ function MetricPair({
   const dailySignedColor = signed
     ? dailyValue >= 0 ? 'text-emerald-600' : 'text-red-600'
     : colorMap[color]
+  const monthName = new Date().toLocaleDateString('en-MY', { month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' })
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-      <div>
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="p-5">
         <p className="text-xs text-gray-400 font-medium">{label}</p>
         <p className={`text-2xl font-bold mt-1 ${dailySignedColor}`}>RM {centsToRm(dailyValue)}</p>
       </div>
-      <div className="border-t border-gray-100 pt-3">
-        <p className="text-xs text-gray-400 font-medium">{monthlyLabel}</p>
+      <div className="border-t border-gray-200 bg-gray-50 p-5">
+        <p className="text-xs text-gray-400 font-medium">{monthlyLabel} <span className="text-gray-300">·</span> <span className="text-gray-400">{monthName}</span></p>
         <p className={`text-lg font-bold mt-0.5 ${signedColor}`}>RM {centsToRm(monthlyValue)}</p>
       </div>
     </div>
@@ -718,17 +716,18 @@ function MobilePairCard({
   const colorMap = { brand: 'text-brand-600', violet: 'text-violet-600', emerald: 'text-emerald-600' }
   const todayColor = signed ? (todayValue >= 0 ? 'text-emerald-600' : 'text-red-600') : colorMap[color]
   const monthColor = signed ? (monthValue >= 0 ? 'text-emerald-600' : 'text-red-600') : colorMap[color]
+  const monthName = new Date().toLocaleDateString('en-MY', { month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' })
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 flex justify-between items-stretch gap-4">
-      <div className="flex-1">
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-card flex overflow-hidden">
+      <div className="flex-1 p-4">
         <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_today')}</p>
         <p className="text-xs text-gray-500 mb-0.5">{label}</p>
         <p className={`text-lg font-bold ${todayColor}`}>RM {centsToRm(todayValue)}</p>
       </div>
-      <div className="w-px bg-gray-100 self-stretch" />
-      <div className="flex-1">
-        <p className="text-xs text-gray-400 font-medium mb-1">{t('dashboard_thisMonth')}</p>
-        <p className="text-xs text-gray-500 mb-0.5">{monthLabel}</p>
+      <div className="w-px bg-gray-200 self-stretch" />
+      <div className="flex-1 p-4 bg-gray-50">
+        <p className="text-xs text-gray-400 font-medium mb-0.5">{t('dashboard_thisMonth')}</p>
+        <p className="text-xs text-gray-400 mb-0.5">{monthName}</p>
         <p className={`text-lg font-bold ${monthColor}`}>RM {centsToRm(monthValue)}</p>
       </div>
     </div>
