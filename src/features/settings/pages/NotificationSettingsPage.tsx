@@ -57,20 +57,20 @@ export default function NotificationSettingsPage() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => setLang('en')}
-              className={`py-2 rounded-xl text-sm font-medium transition-colors ${
-                lang === 'en' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
-              }`}
-            >
-              {t('settings_english')}
-            </button>
-            <button
               onClick={() => setLang('ms')}
               className={`py-2 rounded-xl text-sm font-medium transition-colors ${
                 lang === 'ms' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >
               {t('settings_malay')}
+            </button>
+            <button
+              onClick={() => setLang('en')}
+              className={`py-2 rounded-xl text-sm font-medium transition-colors ${
+                lang === 'en' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {t('settings_english')}
             </button>
             <button
               onClick={() => setLang('zh')}

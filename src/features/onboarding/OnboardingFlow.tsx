@@ -28,8 +28,8 @@ function LangStep({ onNext }: { onNext: () => void }) {
   }
 
   const LANG_OPTIONS = [
-    { code: 'en' as const, flag: '🇬🇧', name: 'English', sub: 'English' },
     { code: 'ms' as const, flag: '🇲🇾', name: 'Bahasa Melayu', sub: 'Malay' },
+    { code: 'en' as const, flag: '🇬🇧', name: 'English', sub: 'English' },
     { code: 'zh' as const, flag: '🇨🇳', name: '中文', sub: 'Chinese' },
     { code: 'ta' as const, flag: '🇮🇳', name: 'தமிழ்', sub: 'Tamil' },
   ]
