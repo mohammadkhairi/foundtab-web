@@ -40,6 +40,7 @@ type OrderForDate = {
 type QueueData = {
   products: ProductSummary[]
   catalogueItems: CatalogueItem[]
+  orders: OrderForDate[]
 }
 
 function todayISO() {
@@ -81,18 +82,12 @@ export default function ProductionQueuePage() {
     enabled: !!token,
   })
 
-  const { data: ordersData } = useQuery({
-    queryKey: ['orders-by-date', date],
-    queryFn: () => apiFetch<{ items: OrderForDate[] }>(`/api/v1/orders?fulfillmentDate=${date}&pageSize=100`, { token }),
-    enabled: !!token,
-  })
-
   function handlePrint() {
     window.print()
   }
 
   function downloadCSV() {
-    const orderMap = new Map((ordersData?.items ?? []).map((o) => [o.id, o]))
+    const orderMap = new Map((data?.orders ?? []).map((o) => [o.id, o]))
 
     const headers = [
       'No.',
@@ -171,7 +166,7 @@ export default function ProductionQueuePage() {
 
   const catalogueItems = productRecordsMode ? rawCatalogueItems : []
   const hasData = (data?.products.length ?? 0) > 0 || (data?.catalogueItems.length ?? 0) > 0
-  const hasOrders = (ordersData?.items.length ?? 0) > 0
+  const hasOrders = (data?.orders.length ?? 0) > 0
 
   const { names: catalogueNames, customers, grid } = groupByCatalogue(catalogueItems)
 
@@ -288,11 +283,12 @@ export default function ProductionQueuePage() {
           <section>
             <h2 className="text-sm font-semibold text-gray-700 mb-3">{t('productions_ordersForDate').replace('{date}', date)}</h2>
             <div className="space-y-2">
-              {ordersData?.items.map((order) => {
+              {data?.orders.map((order) => {
                 const total = order.totalAmount != null ? order.totalAmount / 100 : null
                 const paid = order.amountPaid != null ? order.amountPaid / 100 : null
                 const balance = total !== null ? total - (paid ?? 0) : null
                 const timeStr = new Date(order.createdAt).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })
+                const isFullyPaid = order.status === 'PAID' || order.status === 'DELIVERED' || (balance !== null && balance <= 0)
                 return (
                   <button
                     key={order.id}
@@ -312,11 +308,11 @@ export default function ProductionQueuePage() {
                         {total !== null && (
                           <p className="text-sm font-semibold text-gray-900">RM {formatRm(total)}</p>
                         )}
-                        {balance !== null && balance > 0 && (
-                          <p className="text-xs text-amber-600 font-medium mt-0.5">{t('orders_balanceAmt').replace('{amount}', formatRm(balance))}</p>
-                        )}
-                        {balance !== null && balance <= 0 && (
+                        {isFullyPaid && (
                           <p className="text-xs text-emerald-600 font-medium mt-0.5">{t('orders_paidLabel')}</p>
+                        )}
+                        {!isFullyPaid && balance !== null && balance > 0 && (
+                          <p className="text-xs text-amber-600 font-medium mt-0.5">{t('orders_balanceAmt').replace('{amount}', formatRm(balance))}</p>
                         )}
                       </div>
                     </div>

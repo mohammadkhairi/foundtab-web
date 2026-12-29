@@ -155,40 +155,53 @@ export default function SalesFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const pendingRecordIdRef = useRef<string | null>(null)
+  const isSavingRef = useRef(false)
 
   async function handleSave(fields: Fields, source: 'MANUAL' | 'SCAN') {
+    if (isSavingRef.current) return
+    isSavingRef.current = true
     const freshToken = await refreshToken()
-    if (!freshToken) return
+    if (!freshToken) { isSavingRef.current = false; return }
     setSaving(true)
     setError(null)
     try {
-      const payload: Record<string, unknown> = {
-        saleDate: fields.saleDate,
-        source,
-      }
-      if (fields.grossSales) payload.grossSales = Math.round(parseFloat(fields.grossSales) * 100)
-      if (fields.netSales) payload.netSales = Math.round(parseFloat(fields.netSales) * 100)
-      if (fields.cashAmount) payload.cashAmount = Math.round(parseFloat(fields.cashAmount) * 100)
-      if (fields.cardAmount) payload.cardAmount = Math.round(parseFloat(fields.cardAmount) * 100)
-      if (fields.refunds) payload.refunds = Math.round(parseFloat(fields.refunds) * 100)
-      if (fields.discounts) payload.discounts = Math.round(parseFloat(fields.discounts) * 100)
-      if (fields.notes.trim()) payload.notes = fields.notes.trim()
+      // Reuse draft created in a previous failed attempt instead of creating a new one
+      let recordId = pendingRecordIdRef.current
+      if (!recordId) {
+        const payload: Record<string, unknown> = {
+          saleDate: fields.saleDate,
+          source,
+        }
+        if (fields.grossSales) payload.grossSales = Math.round(parseFloat(fields.grossSales) * 100)
+        if (fields.netSales) payload.netSales = Math.round(parseFloat(fields.netSales) * 100)
+        if (fields.cashAmount) payload.cashAmount = Math.round(parseFloat(fields.cashAmount) * 100)
+        if (fields.cardAmount) payload.cardAmount = Math.round(parseFloat(fields.cardAmount) * 100)
+        if (fields.refunds) payload.refunds = Math.round(parseFloat(fields.refunds) * 100)
+        if (fields.discounts) payload.discounts = Math.round(parseFloat(fields.discounts) * 100)
+        if (fields.notes.trim()) payload.notes = fields.notes.trim()
 
-      const record = await apiFetch<{ id: string }>('/api/v1/sales-records', {
+        const record = await apiFetch<{ id: string }>('/api/v1/sales-records', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+          token: freshToken,
+        })
+        recordId = record.id
+        pendingRecordIdRef.current = recordId
+      }
+
+      await apiFetch(`/api/v1/sales-records/${recordId}/submit`, {
         method: 'POST',
-        body: JSON.stringify(payload),
         token: freshToken,
       })
-      await apiFetch(`/api/v1/sales-records/${record.id}/submit`, {
-        method: 'POST',
-        token: freshToken,
-      })
+      pendingRecordIdRef.current = null
       void queryClient.invalidateQueries({ queryKey: ['sales-records'] })
       navigate('/sales')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('sales_saveError'))
     } finally {
       setSaving(false)
+      isSavingRef.current = false
       setScanPhase('upload')
     }
   }
