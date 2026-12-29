@@ -194,7 +194,7 @@ export default function OrderFormPage() {
     setError(null)
 
     try {
-      const created = await apiFetch<{ id: string }>('/api/v1/orders', {
+      const created = await apiFetch<{ id: string; status: string }>('/api/v1/orders', {
         method: 'POST',
         body: JSON.stringify({
           customerName: form.customerName.trim() || undefined,
@@ -227,7 +227,7 @@ export default function OrderFormPage() {
         token: freshToken,
       })
 
-      if (mode === 'confirm') {
+      if (mode === 'confirm' && created.status !== 'CONFIRMED') {
         await apiFetch(`/api/v1/orders/${created.id}/status`, {
           method: 'PATCH',
           body: JSON.stringify({ status: 'CONFIRMED' }),

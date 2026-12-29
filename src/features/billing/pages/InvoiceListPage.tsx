@@ -48,9 +48,16 @@ const PLAN_LABELS: Record<string, string> = {
   PRO:     'Pro',
 }
 
-function fmt(iso: string | null): string {
+function fmt(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function getPeriodStart(nextRenewal: string, billingCycle: 'MONTHLY' | 'YEARLY'): Date {
+  const d = new Date(nextRenewal)
+  if (billingCycle === 'MONTHLY') d.setMonth(d.getMonth() - 1)
+  else d.setFullYear(d.getFullYear() - 1)
+  return d
 }
 
 
@@ -148,9 +155,12 @@ export default function InvoiceListPage() {
 
           {billingCycle && !isTrial && (
             <div>
-              <p className="text-xs text-gray-400 mb-0.5">{t('billing_billingCycle')}</p>
+              <p className="text-xs text-gray-400 mb-0.5">{t('billing_currentPeriod')}</p>
               <p className="text-sm font-semibold text-gray-900">
-                {billingCycle === 'MONTHLY' ? t('billing_everyMonth') : t('billing_everyYear')}
+                {nextRenewal
+                  ? `${fmt(getPeriodStart(nextRenewal, billingCycle).toISOString())} – ${fmt(nextRenewal)}`
+                  : (billingCycle === 'MONTHLY' ? t('billing_everyMonth') : t('billing_everyYear'))
+                }
               </p>
             </div>
           )}

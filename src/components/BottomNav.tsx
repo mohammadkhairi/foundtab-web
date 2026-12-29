@@ -286,7 +286,7 @@ export default function BottomNav() {
       {showIosSheet && <IosInstallSheet onClose={() => setShowIosSheet(false)} />}
       {showAndroidSheet && <AndroidManualInstallSheet onClose={() => setShowAndroidSheet(false)} />}
       {/* Bottom nav bar */}
-      <nav className="fixed bottom-0 left-0 right-0 md:hidden bg-white border-t border-gray-100 z-20 shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
+      <nav className="fixed bottom-0 left-0 right-0 md:hidden print:hidden bg-white border-t border-gray-100 z-20 shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
         <div className="flex">
           {PRIMARY.map((item) => {
             const hidden = item.moduleKey && !isAccessible(item.moduleKey) && !isLocked(item.moduleKey)

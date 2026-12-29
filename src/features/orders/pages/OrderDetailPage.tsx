@@ -151,6 +151,10 @@ export default function OrderDetailPage() {
       })
       void queryClient.invalidateQueries({ queryKey: ['order', id] })
       void queryClient.invalidateQueries({ queryKey: ['orders'] })
+      void queryClient.invalidateQueries({ queryKey: ['orders-counts'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-sales-chart'] })
+      void queryClient.invalidateQueries({ queryKey: ['production-queue'] })
     } catch (err) {
       setStatusError(err instanceof ApiError ? err.message : t('orders_errorUpdate'))
     } finally {
@@ -170,6 +174,9 @@ export default function OrderDetailPage() {
       })
       void queryClient.invalidateQueries({ queryKey: ['orders'] })
       void queryClient.invalidateQueries({ queryKey: ['orders-counts'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-sales-chart'] })
+      void queryClient.invalidateQueries({ queryKey: ['production-queue'] })
       navigate('/orders')
     } finally {
       setCancelling(false)
