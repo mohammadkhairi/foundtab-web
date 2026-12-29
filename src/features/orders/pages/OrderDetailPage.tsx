@@ -748,10 +748,17 @@ export default function OrderDetailPage() {
                 {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
               </p>
               {order.customerAddress && (
-                <button onClick={copyAddress} className="shrink-0 mt-0.5 text-gray-400 hover:text-brand-500 transition-colors" title={t('orders_copyAddress')}>
+                <button
+                  onClick={copyAddress}
+                  className={`shrink-0 flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border transition-colors ${
+                    addressCopied
+                      ? 'text-emerald-600 border-emerald-200 bg-emerald-50'
+                      : 'text-gray-400 border-gray-200 bg-gray-50 hover:text-brand-600 hover:border-brand-200 hover:bg-brand-50'
+                  }`}
+                >
                   {addressCopied
-                    ? <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                    : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                    ? <><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>Copied</>
+                    : <><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>Copy</>
                   }
                 </button>
               )}
