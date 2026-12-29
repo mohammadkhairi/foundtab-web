@@ -5,6 +5,7 @@ import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
 import type { TranslationKey } from '../../../i18n/translations'
+import { todayMYT } from '../../../lib/date'
 
 type Tab = 'manual' | 'scan'
 type ScanPhase = 'upload' | 'review' | 'saving'
@@ -21,7 +22,7 @@ type Fields = {
 }
 
 function today() {
-  return new Date().toISOString().slice(0, 10)
+  return todayMYT()
 }
 
 function emptyFields(): Fields {

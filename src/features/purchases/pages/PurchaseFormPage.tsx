@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useT } from '../../../hooks/useT'
+import { todayMYT } from '../../../lib/date'
 
 type LineItem = {
   rawMaterialName: string
@@ -25,7 +26,7 @@ export default function PurchaseFormPage() {
   const { refreshToken } = useAuth()
   const t = useT()
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayMYT()
   const [form, setForm] = useState<FormData>({ supplierName: '', receiptDate: today, totalAmount: '', notes: '' })
   const [items, setItems] = useState<LineItem[]>([{ rawMaterialName: '', quantity: '', purchaseUnit: 'kg', pricePerUnit: '' }])
   const [saving, setSaving] = useState(false)

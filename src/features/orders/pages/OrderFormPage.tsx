@@ -8,6 +8,7 @@ import SearchableSelect from '../../../components/SearchableSelect'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import type { Product, MenuItem, ListResponse } from '../../../types'
 import { formatRm } from '../../../lib/money'
+import { tomorrowMYT } from '../../../lib/date'
 
 type OrderItem = {
   itemType: 'CATALOGUE' | 'PRODUCT'
@@ -251,9 +252,7 @@ export default function OrderFormPage() {
     }
   }
 
-  const tomorrow = new Date()
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const tomorrowStr = tomorrow.toISOString().split('T')[0]
+  const tomorrowStr = tomorrowMYT()
 
   // Show the toggle only when both options are available
   const typeToggle = canFulfillFromStock && canProduce ? (

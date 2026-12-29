@@ -8,6 +8,7 @@ import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import ErrorState from '../../../components/ErrorState'
 import { useT } from '../../../hooks/useT'
+import { todayMYT } from '../../../lib/date'
 
 type ProductSummary = {
   productId: string
@@ -44,7 +45,7 @@ type QueueData = {
 }
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10)
+  return todayMYT()
 }
 
 function PrintIcon() {

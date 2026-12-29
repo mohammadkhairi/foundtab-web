@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
 import { useT } from '../../../hooks/useT'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { todayMYT } from '../../../lib/date'
 
 type ExportType = 'purchases' | 'sales' | 'stock-movements' | 'orders' | 'productions'
 
@@ -17,10 +18,13 @@ type DateRange = {
 }
 
 function getCurrentMonthRange(): DateRange {
-  const now = new Date()
-  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
-  return { from, to }
+  const today = todayMYT()
+  const [y, m] = today.split('-').map(Number)
+  const lastDay = new Date(y, m, 0).getDate()
+  return {
+    from: `${today.slice(0, 7)}-01`,
+    to: `${today.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`,
+  }
 }
 
 export default function DataExportPage() {

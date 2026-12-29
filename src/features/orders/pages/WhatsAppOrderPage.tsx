@@ -45,14 +45,8 @@ Order List :-
 2.
 `
 
-function downloadOrderTemplate() {
-  const blob = new Blob([ORDER_TEMPLATE], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'order-template.txt'
-  a.click()
-  URL.revokeObjectURL(url)
+async function copyOrderTemplate() {
+  await navigator.clipboard.writeText(ORDER_TEMPLATE)
 }
 
 export default function WhatsAppOrderPage() {
@@ -62,6 +56,7 @@ export default function WhatsAppOrderPage() {
   const { canUseFeature, isProductRecords } = useFeatureFlags()
 
   const [message, setMessage] = useState('')
+  const [copied, setCopied] = useState(false)
   const [parsing, setParsing] = useState(false)
   const [parsed, setParsed] = useState<ParsedOrder | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -248,13 +243,24 @@ export default function WhatsAppOrderPage() {
             </div>
 
             <button
-              onClick={downloadOrderTemplate}
+              onClick={() => { void copyOrderTemplate().then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}
               className="flex items-center gap-2 text-sm text-brand-600 font-medium border border-brand-200 bg-white rounded-xl px-4 py-2.5 hover:bg-brand-50 transition-colors"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Download order template
+              {copied ? (
+                <>
+                  <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span className="text-emerald-600">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copy order template
+                </>
+              )}
             </button>
 
             <textarea

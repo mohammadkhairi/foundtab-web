@@ -14,6 +14,7 @@ import type { TranslationKey } from '../../../i18n/translations'
 import { formatQty } from '../../../lib/units'
 import { centsToRm } from '../../../lib/money'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
+import { todayMYT } from '../../../lib/date'
 
 const PAGE_SIZE = 10
 
@@ -102,7 +103,7 @@ export default function DashboardPage() {
     enabled: !!token,
   })
 
-  const chartTo = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
+  const chartTo = todayMYT()
   const chartFrom = chartTo.slice(0, 7) + '-01'
 
   const { data: chartDays = [] } = useQuery({
@@ -851,7 +852,7 @@ function FinishedGoodsList({ items, onNavigate, t }: { items: FinishedGoodsItem[
 // ── Sales bar chart ──────────────────────────────────────────────────────────
 
 function SalesBarChart({ days }: { days: ChartDay[] }) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayMYT()
   const maxSales = Math.max(...days.map((d) => d.sales), 0.01)
   const chartHeight = 80
   const barGap = 2
