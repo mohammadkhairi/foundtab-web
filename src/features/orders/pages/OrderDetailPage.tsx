@@ -20,6 +20,15 @@ type OrderItem = {
   totalPrice: number
 }
 
+type OrderPayment = {
+  id: string
+  amount: number
+  paymentMethod: string | null
+  notes: string | null
+  paidAt: string
+  createdAt: string
+}
+
 type Order = {
   id: string
   customerName: string | null
@@ -35,6 +44,7 @@ type Order = {
   notes: string | null
   covers: number | null
   items: OrderItem[]
+  payments: OrderPayment[]
   createdAt: string
 }
 
@@ -95,6 +105,13 @@ export default function OrderDetailPage() {
   const [showStatusModal, setShowStatusModal] = useState(false)
   const [pendingStatus, setPendingStatus] = useState<string | null>(null)
   const [copyDone, setCopyDone] = useState(false)
+  const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [paymentAmount, setPaymentAmount] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('')
+  const [paymentDate, setPaymentDate] = useState('')
+  const [paymentNotes, setPaymentNotes] = useState('')
+  const [paymentSaving, setPaymentSaving] = useState(false)
+  const [paymentError, setPaymentError] = useState<string | null>(null)
 
   const STATUS_LABELS: Record<string, string> = {
     PENDING: t('orders_pending'),
@@ -184,6 +201,39 @@ export default function OrderDetailPage() {
     }
   }
 
+  async function submitPayment() {
+    const freshToken = await refreshToken()
+    if (!freshToken) return
+    const cents = Math.round(parseFloat(paymentAmount) * 100)
+    if (!cents || cents <= 0) { setPaymentError('Enter a valid amount'); return }
+    setPaymentSaving(true)
+    setPaymentError(null)
+    try {
+      await apiFetch(`/api/v1/orders/${id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: cents,
+          ...(paymentMethod ? { paymentMethod } : {}),
+          ...(paymentDate ? { paidAt: paymentDate } : {}),
+          ...(paymentNotes ? { notes: paymentNotes } : {}),
+        }),
+        token: freshToken,
+      })
+      void queryClient.invalidateQueries({ queryKey: ['order', id] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-sales-chart'] })
+      setShowPaymentForm(false)
+      setPaymentAmount('')
+      setPaymentMethod('')
+      setPaymentDate('')
+      setPaymentNotes('')
+    } catch (err) {
+      setPaymentError(err instanceof ApiError ? err.message : 'Failed to record payment')
+    } finally {
+      setPaymentSaving(false)
+    }
+  }
+
   function downloadCSV() {
     if (!order) return
     const rows: string[][] = [
@@ -250,8 +300,140 @@ export default function OrderDetailPage() {
   const linkedProductions = linkedProductionsData?.items ?? []
 
   const totalNum = order.totalAmount != null ? order.totalAmount / 100 : null
-  const paidNum = order.amountPaid != null ? order.amountPaid / 100 : null
-  const balance = totalNum !== null ? totalNum - (paidNum ?? 0) : null
+  const payments = order.payments ?? []
+  const totalPaidCents = payments.length > 0
+    ? payments.reduce((s, p) => s + p.amount, 0)
+    : (order.amountPaid ?? 0)
+  const paidNum = totalPaidCents / 100
+  const balance = totalNum !== null ? totalNum - paidNum : null
+  const isFullyPaid = balance !== null && balance <= 0
+  const canRecordPayment = !['CANCELLED', 'PAID'].includes(order.status) && !isFullyPaid && order.totalAmount != null
+
+  const PAYMENT_METHOD_LABELS: Record<string, string> = {
+    CASH: t('orders_paymentCash'),
+    CARD: t('orders_paymentCard'),
+    ONLINE: t('orders_paymentOnline'),
+    TRANSFER: t('orders_paymentTransfer'),
+  }
+
+  const paymentSection = (
+    <div className="border-t border-gray-100 pt-3 space-y-2">
+      {/* Payment history */}
+      {payments.length > 0 ? (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{t('orders_paymentHistory')}</p>
+          {payments.map((p) => (
+            <div key={p.id} className="flex items-start justify-between text-sm gap-2">
+              <div>
+                <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(p.amount)}</p>
+                <p className="text-xs text-gray-400">{p.paidAt}{p.paymentMethod ? ` · ${PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}` : ''}</p>
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-between text-sm pt-1 border-t border-gray-100">
+            <p className="text-gray-500">{isFullyPaid ? t('orders_paidInFull') : t('orders_remainingBalance')}</p>
+            <p className={`font-semibold tabular-nums ${isFullyPaid ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {isFullyPaid ? '' : `RM ${formatRm(balance!)}`}
+            </p>
+          </div>
+        </div>
+      ) : (order.amountPaid !== null || order.paymentMethod || balance !== null) ? (
+        // Legacy: no payment records yet, show the flat amountPaid from order
+        <div className="space-y-1">
+          {order.amountPaid !== null && (
+            <div className="flex justify-between text-sm">
+              <p className="text-gray-500">{t('orders_amountPaid')}</p>
+              <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(order.amountPaid)}</p>
+            </div>
+          )}
+          {order.paymentMethod && (
+            <div className="flex justify-between text-sm">
+              <p className="text-gray-500">{t('orders_payment')}</p>
+              <p className="text-gray-900 font-medium">{PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}</p>
+            </div>
+          )}
+          {balance !== null && (
+            <div className="flex justify-between text-sm">
+              <p className="text-gray-500">{t('orders_balance')}</p>
+              <p className={`font-semibold tabular-nums ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                {balance > 0 ? `RM ${formatRm(balance)}` : t('orders_paidInFull')}
+              </p>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* Record payment button + inline form */}
+      {canRecordPayment && !showPaymentForm && (
+        <button
+          onClick={() => {
+            setPaymentAmount(balance != null ? formatRm(balance) : '')
+            setPaymentDate(new Date().toISOString().slice(0, 10))
+            setShowPaymentForm(true)
+          }}
+          className="w-full text-sm font-medium text-brand-600 border border-brand-200 rounded-lg px-3 py-2 hover:bg-brand-50 transition-colors"
+        >
+          + {t('orders_recordPayment')}
+        </button>
+      )}
+
+      {showPaymentForm && (
+        <div className="bg-brand-50 border border-brand-200 rounded-xl p-3 space-y-2">
+          <p className="text-xs font-semibold text-brand-800">{t('orders_recordPayment')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs text-gray-500 mb-0.5 block">{t('orders_paymentAmountLabel')}</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={paymentAmount}
+                onChange={(e) => setPaymentAmount(e.target.value)}
+                className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-300"
+                placeholder="0.00"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-gray-500 mb-0.5 block">{t('orders_paymentDateLabel')}</label>
+              <input
+                type="date"
+                value={paymentDate}
+                onChange={(e) => setPaymentDate(e.target.value)}
+                className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-300"
+              />
+            </div>
+          </div>
+          <select
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
+            className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-300 bg-white"
+          >
+            <option value="">{t('orders_paymentMethodLabel')} (optional)</option>
+            <option value="CASH">{t('orders_paymentCash')}</option>
+            <option value="ONLINE">{t('orders_paymentOnline')}</option>
+            <option value="CARD">{t('orders_paymentCard')}</option>
+            <option value="TRANSFER">{t('orders_paymentTransfer')}</option>
+          </select>
+          {paymentError && <p className="text-xs text-red-600">{paymentError}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={() => void submitPayment()}
+              disabled={paymentSaving}
+              className="flex-1 text-sm font-semibold bg-brand-500 text-white py-2 rounded-lg hover:bg-brand-600 disabled:opacity-60 transition-colors"
+            >
+              {paymentSaving ? '…' : t('orders_savePayment')}
+            </button>
+            <button
+              onClick={() => { setShowPaymentForm(false); setPaymentError(null) }}
+              className="text-sm font-medium text-gray-500 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
+            >
+              {t('common_cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 
   const cancelModal = showCancelModal ? (
     <ConfirmDialog
@@ -525,30 +707,7 @@ export default function OrderDetailPage() {
               <p className="text-sm font-semibold text-gray-900">RM {centsToRm(order.totalAmount)}</p>
             </div>
           )}
-          {(order.amountPaid !== null || order.paymentMethod || balance !== null) && (
-            <div className="border-t border-gray-100 pt-3 space-y-1">
-              {order.amountPaid !== null && (
-                <div className="flex justify-between text-sm">
-                  <p className="text-gray-500">{t('orders_amountPaid')}</p>
-                  <p className="text-gray-900 font-medium">RM {centsToRm(order.amountPaid)}</p>
-                </div>
-              )}
-              {order.paymentMethod && (
-                <div className="flex justify-between text-sm">
-                  <p className="text-gray-500">{t('orders_payment')}</p>
-                  <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
-                </div>
-              )}
-              {balance !== null && (
-                <div className="flex justify-between text-sm">
-                  <p className="text-gray-500">{t('orders_balance')}</p>
-                  <p className={`font-semibold ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                    {balance > 0 ? `RM ${formatRm(balance)}` : t('orders_paidInFull')}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+          {paymentSection}
         </div>
 
         {order.notes && (
@@ -652,30 +811,7 @@ export default function OrderDetailPage() {
                   </p>
                 </div>
               )}
-              {(order.amountPaid !== null || order.paymentMethod || balance !== null) && (
-                <div className="border-t border-gray-100 pt-3 space-y-1">
-                  {order.amountPaid !== null && (
-                    <div className="flex justify-between text-sm">
-                      <p className="text-gray-500">{t('orders_amountPaid')}</p>
-                      <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(order.amountPaid)}</p>
-                    </div>
-                  )}
-                  {order.paymentMethod && (
-                    <div className="flex justify-between text-sm">
-                      <p className="text-gray-500">{t('orders_payment')}</p>
-                      <p className="text-gray-900 font-medium">{order.paymentMethod}</p>
-                    </div>
-                  )}
-                  {balance !== null && (
-                    <div className="flex justify-between text-sm">
-                      <p className="text-gray-500">{t('orders_balance')}</p>
-                      <p className={`font-semibold tabular-nums ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                        {balance > 0 ? `RM ${formatRm(balance)}` : t('orders_paidInFull')}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+              {paymentSection}
             </div>
           )}
         </div>
