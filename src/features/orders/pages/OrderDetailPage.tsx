@@ -106,6 +106,7 @@ export default function OrderDetailPage() {
   const [showStatusModal, setShowStatusModal] = useState(false)
   const [pendingStatus, setPendingStatus] = useState<string | null>(null)
   const [copyDone, setCopyDone] = useState(false)
+  const [addressCopied, setAddressCopied] = useState(false)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
   const [paymentAmount, setPaymentAmount] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('')
@@ -284,6 +285,14 @@ export default function OrderDetailPage() {
     void navigator.clipboard.writeText(lines.join('\n')).then(() => {
       setCopyDone(true)
       setTimeout(() => setCopyDone(false), 2000)
+    })
+  }
+
+  function copyAddress() {
+    if (!order?.customerAddress) return
+    void navigator.clipboard.writeText(order.customerAddress).then(() => {
+      setAddressCopied(true)
+      setTimeout(() => setAddressCopied(false), 2000)
     })
   }
 
@@ -763,9 +772,19 @@ export default function OrderDetailPage() {
                 {safePhone}
               </a>
             )}
-            <p className="text-sm text-gray-600">
-              {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
-            </p>
+            <div className="flex items-start gap-1.5">
+              <p className="text-sm text-gray-600 flex-1">
+                {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
+              </p>
+              {order.customerAddress && (
+                <button onClick={copyAddress} className="shrink-0 mt-0.5 text-gray-400 hover:text-brand-500 transition-colors" title={t('orders_copyAddress')}>
+                  {addressCopied
+                    ? <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                  }
+                </button>
+              )}
+            </div>
           </div>
           {(order.covers || order.fulfillmentDate) && (
             <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-3 text-xs text-gray-500">
@@ -868,9 +887,19 @@ export default function OrderDetailPage() {
                       {safePhone}
                     </a>
                   )}
-                  <p className="text-sm text-gray-600">
-                    {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
-                  </p>
+                  <div className="flex items-start gap-1.5">
+                    <p className="text-sm text-gray-600 flex-1">
+                      {order.customerAddress ?? <span className="italic text-gray-400">{t('orders_noAddress')}</span>}
+                    </p>
+                    {order.customerAddress && (
+                      <button onClick={copyAddress} className="shrink-0 mt-0.5 text-gray-400 hover:text-brand-500 transition-colors" title={t('orders_copyAddress')}>
+                        {addressCopied
+                          ? <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                          : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                        }
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {(order.covers || order.fulfillmentDate) && (
                   <div className="pt-2 border-t border-gray-100 space-y-1">

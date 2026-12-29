@@ -308,11 +308,12 @@ export default function WhatsAppOrderPage() {
                 </div>
                 <div className="col-span-2">
                   <label className="block text-xs text-gray-500 mb-1">{t('orders_deliveryAddress')}</label>
-                  <input
+                  <textarea
                     value={customerAddress}
                     onChange={(e) => setCustomerAddress(e.target.value)}
                     placeholder={t('orders_deliveryAddressPlaceholder')}
-                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                    rows={2}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300 resize-none"
                   />
                 </div>
                 <div className="col-span-2">
@@ -326,10 +327,11 @@ export default function WhatsAppOrderPage() {
                 </div>
                 <div className="col-span-2">
                   <label className="block text-xs text-gray-500 mb-1">{t('orders_notes')}</label>
-                  <input
+                  <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                    rows={2}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300 resize-none"
                   />
                 </div>
               </div>
