@@ -5,12 +5,11 @@ import { clearStoredToken, getStoredToken } from '../../hooks/useAuth'
 import { useAuth } from '../../hooks/useAuth'
 import { useUserPreferences } from '../../contexts/UserPreferencesContext'
 import { apiFetch } from '../../lib/api'
-import { usePushSubscription } from '../notifications/hooks/usePushSubscription'
 import { usePWAInstall } from '../../hooks/usePWAInstall'
 import { useT } from '../../hooks/useT'
 import { useLang } from '../../contexts/LangContext'
 
-type OnboardingStep = 'lang' | 'org' | 'pwa' | 'notifications' | 'done'
+type OnboardingStep = 'lang' | 'org' | 'pwa' | 'done'
 
 type OrgFormData = {
   name: string
@@ -303,67 +302,6 @@ function PwaStep({ onNext }: { onNext: () => void }) {
   )
 }
 
-function NotificationsStep({ onNext }: { onNext: () => void }) {
-  const { token } = useAuth()
-  const t = useT()
-  const { state, subscribe } = usePushSubscription({ token })
-
-  async function handleEnable() {
-    await subscribe()
-    onNext()
-  }
-
-  return (
-    <div className="px-4 py-8 max-w-sm mx-auto">
-      <div className="mb-6 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-amber-400 flex items-center justify-center mx-auto mb-3">
-          <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-          </svg>
-        </div>
-        <h2 className="text-xl font-bold text-gray-900">{t('onboarding_notifTitle')}</h2>
-        <p className="text-sm text-gray-500 mt-1">
-          {t('onboarding_notifDesc')}
-        </p>
-      </div>
-
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800 mb-6 space-y-1">
-        <p className="font-medium">{t('onboarding_notifWhenTitle')}</p>
-        <ul className="list-disc list-inside space-y-0.5 text-amber-700">
-          <li>{t('onboarding_notifLowStock')}</li>
-          <li>{t('onboarding_notifNewOrder')}</li>
-          <li>{t('onboarding_notifWeeklyReport')}</li>
-        </ul>
-      </div>
-
-      {state === 'denied' && (
-        <p className="text-sm text-red-600 mb-3 text-center">
-          {t('onboarding_notifDenied')}
-        </p>
-      )}
-
-      {state === 'error' && (
-        <p className="text-sm text-red-600 mb-3 text-center">
-          {t('onboarding_notifError')}
-        </p>
-      )}
-
-      <button
-        onClick={handleEnable}
-        disabled={state === 'requesting'}
-        className="w-full bg-amber-400 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 mb-2"
-      >
-        {state === 'requesting' ? t('onboarding_notifRequesting') : t('onboarding_notifEnable')}
-      </button>
-      <button
-        onClick={onNext}
-        className="w-full text-gray-400 text-sm py-2"
-      >
-        {t('common_noThanks')}
-      </button>
-    </div>
-  )
-}
 
 function hasOrgInToken(): boolean {
   const t = getStoredToken()
@@ -382,8 +320,8 @@ export default function OnboardingFlow() {
 
   function next(from: OnboardingStep) {
     const order: OnboardingStep[] = hasOrgInToken()
-      ? ['lang', 'pwa', 'notifications', 'done']
-      : ['lang', 'org', 'pwa', 'notifications', 'done']
+      ? ['lang', 'pwa', 'done']
+      : ['lang', 'org', 'pwa', 'done']
     const idx = order.indexOf(from)
     const nextStep = order[idx + 1] ?? 'done'
     if (nextStep === 'done') {
@@ -394,7 +332,7 @@ export default function OnboardingFlow() {
     }
   }
 
-  const progressSteps = ['lang', 'org', 'pwa', 'notifications'] as const
+  const progressSteps = ['lang', 'org', 'pwa'] as const
   const currentIdx = progressSteps.indexOf(step as (typeof progressSteps)[number])
 
   return (
@@ -426,7 +364,6 @@ export default function OnboardingFlow() {
       {step === 'lang' && <LangStep onNext={() => next('lang')} />}
       {step === 'org' && <OrgStep onNext={() => next('org')} />}
       {step === 'pwa' && <PwaStep onNext={() => next('pwa')} />}
-      {step === 'notifications' && <NotificationsStep onNext={() => next('notifications')} />}
     </div>
   )
 }
