@@ -853,8 +853,11 @@ function FinishedGoodsList({ items, onNavigate, t }: { items: FinishedGoodsItem[
 
 function SalesBarChart({ days }: { days: ChartDay[] }) {
   const today = todayMYT()
+  const [activeIdx, setActiveIdx] = useState<number | null>(null)
   const maxSales = Math.max(...days.map((d) => d.sales), 0.01)
   const chartHeight = 80
+  const tooltipH = 16
+  const svgHeight = chartHeight + tooltipH + 18
   const barGap = 2
   const totalWidth = 300
   const barWidth = Math.max(1, (totalWidth - barGap * (days.length - 1)) / days.length)
@@ -862,32 +865,61 @@ function SalesBarChart({ days }: { days: ChartDay[] }) {
   return (
     <div className="w-full overflow-hidden">
       <svg
-        viewBox={`0 0 ${totalWidth} ${chartHeight + 18}`}
+        viewBox={`0 0 ${totalWidth} ${svgHeight}`}
         className="w-full"
         aria-label="Daily sales bar chart"
+        onMouseLeave={() => setActiveIdx(null)}
       >
         {days.map((day, i) => {
           const barH = Math.max(2, (day.sales / maxSales) * chartHeight)
           const x = i * (barWidth + barGap)
-          const y = chartHeight - barH
+          const y = tooltipH + chartHeight - barH
           const isToday = day.date === today
+          const isActive = activeIdx === i
           const dayNum = parseInt(day.date.slice(8), 10)
           const showLabel = dayNum === 1 || dayNum % 5 === 0 || isToday
 
+          const rmLabel = day.sales > 0
+            ? `RM ${day.sales >= 10000000 ? `${(day.sales / 100000).toFixed(0)}k` : (day.sales / 100).toFixed(2)}`
+            : null
+
+          // Clamp tooltip so it doesn't overflow left/right edge
+          const tooltipW = 36
+          const tooltipX = Math.min(Math.max(x + barWidth / 2 - tooltipW / 2, 0), totalWidth - tooltipW)
+
           return (
-            <g key={day.date}>
+            <g
+              key={day.date}
+              onMouseEnter={() => setActiveIdx(i)}
+              onClick={() => setActiveIdx(activeIdx === i ? null : i)}
+              style={{ cursor: 'pointer' }}
+            >
+              {/* Invisible hit area covers full column height */}
+              <rect x={x} y={tooltipH} width={barWidth} height={chartHeight} fill="transparent" />
+
               <rect
                 x={x}
                 y={y}
                 width={barWidth}
                 height={barH}
                 rx={1}
-                fill={isToday ? '#0ea5e9' : day.sales > 0 ? '#bae6fd' : '#f1f5f9'}
+                fill={isActive ? '#0284c7' : isToday ? '#0ea5e9' : day.sales > 0 ? '#bae6fd' : '#f1f5f9'}
               />
+
+              {/* Value tooltip above bar */}
+              {isActive && rmLabel && (
+                <g>
+                  <rect x={tooltipX} y={0} width={tooltipW} height={12} rx={3} fill="#1e293b" />
+                  <text x={tooltipX + tooltipW / 2} y={8.5} textAnchor="middle" fontSize="6" fill="white" fontWeight="600">
+                    {rmLabel}
+                  </text>
+                </g>
+              )}
+
               {showLabel && (
                 <text
                   x={x + barWidth / 2}
-                  y={chartHeight + 13}
+                  y={tooltipH + chartHeight + 13}
                   textAnchor="middle"
                   fontSize="7"
                   fill={isToday ? '#0ea5e9' : '#94a3b8'}
@@ -901,10 +933,9 @@ function SalesBarChart({ days }: { days: ChartDay[] }) {
         })}
       </svg>
 
-      {/* Legend: max value */}
       <div className="flex justify-between mt-1 px-0.5">
         <span className="text-[10px] text-gray-400">0</span>
-        <span className="text-[10px] text-gray-400">RM {maxSales >= 100000 ? `${(maxSales / 100000).toFixed(1)}k` : (maxSales / 100).toFixed(0)}</span>
+        <span className="text-[10px] text-gray-400">RM {maxSales >= 10000000 ? `${(maxSales / 100000).toFixed(0)}k` : (maxSales / 100).toFixed(0)}</span>
       </div>
     </div>
   )
