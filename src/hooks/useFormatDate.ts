@@ -5,11 +5,16 @@ export function useFormatDate() {
   const locale = lang === 'ms' ? 'ms-MY' : 'en-MY'
 
   function formatDate(dateStr: string): string {
-    // Parse YYYY-MM-DD as local date to avoid UTC offset shifting the display date
-    const d = /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
-      ? (() => { const [y, m, day] = dateStr.split('-').map(Number); return new Date(y, m - 1, day) })()
-      : new Date(dateStr)
-    return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    // YYYY-MM-DD is a calendar date — parse as local midnight to avoid UTC offset shifting the display date
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      const [y, m, day] = dateStr.split('-').map(Number)
+      return new Date(y, m - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    }
+    // ISO timestamp — display in Malaysia time
+    return new Date(dateStr).toLocaleDateString(locale, {
+      day: 'numeric', month: 'short', year: 'numeric',
+      timeZone: 'Asia/Kuala_Lumpur',
+    })
   }
 
   function formatDateOrDash(dateStr: string | null | undefined): string {
