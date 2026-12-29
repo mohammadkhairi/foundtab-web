@@ -328,7 +328,7 @@ export default function OrderDetailPage() {
             <div key={p.id} className="flex items-start justify-between text-sm gap-2">
               <div>
                 <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(p.amount)}</p>
-                <p className="text-xs text-gray-400">{p.paidAt}{p.paymentMethod ? ` · ${PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}` : ''}</p>
+                <p className="text-xs text-gray-400">{formatDate(p.paidAt)}{p.paymentMethod ? ` · ${PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}` : ''}</p>
               </div>
             </div>
           ))}
@@ -374,7 +374,7 @@ export default function OrderDetailPage() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          View payment history
+          {t('orders_paymentHistory')}
         </button>
       )}
 
@@ -623,7 +623,7 @@ export default function OrderDetailPage() {
       >
         {/* Modal header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">Payment History</h2>
+          <h2 className="text-base font-semibold text-gray-900">{t('orders_paymentHistory')}</h2>
           <button onClick={() => setShowPaymentHistory(false)} className="text-gray-400 hover:text-gray-600">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -634,7 +634,7 @@ export default function OrderDetailPage() {
         {/* Timeline */}
         <div className="overflow-y-auto flex-1 -mx-1 px-1">
           {payments.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-6">No payments recorded yet.</p>
+            <p className="text-sm text-gray-400 text-center py-6">{t('orders_noPaymentsYet')}</p>
           ) : (
             <ol className="relative border-l-2 border-gray-100 ml-3 space-y-5 py-1">
               {[...payments].sort((a, b) => a.paidAt.localeCompare(b.paidAt)).map((p, i) => (
@@ -652,7 +652,7 @@ export default function OrderDetailPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-400">{p.paidAt}</p>
+                    <p className="text-xs text-gray-400">{formatDate(p.paidAt)}</p>
                     {p.notes && <p className="text-xs text-gray-500 italic">{p.notes}</p>}
                   </div>
                 </li>
@@ -666,18 +666,18 @@ export default function OrderDetailPage() {
           <div className="border-t border-gray-100 pt-3 space-y-1.5">
             {totalNum !== null && (
               <div className="flex justify-between text-xs text-gray-500">
-                <span>Order total</span>
+                <span>{t('orders_orderTotal')}</span>
                 <span className="tabular-nums font-medium text-gray-700">RM {centsToRm(order.totalAmount)}</span>
               </div>
             )}
             <div className="flex justify-between text-xs text-gray-500">
-              <span>Total paid</span>
+              <span>{t('orders_totalPaid')}</span>
               <span className="tabular-nums font-medium text-emerald-700">RM {centsToRm(totalPaidCents)}</span>
             </div>
             {balance !== null && (
               <div className="flex justify-between text-sm font-semibold">
                 <span className={balance > 0 ? 'text-amber-700' : 'text-emerald-700'}>
-                  {balance > 0 ? 'Remaining' : 'Paid in full'}
+                  {balance > 0 ? t('orders_remainingBalance') : t('orders_paidInFull')}
                 </span>
                 <span className={`tabular-nums ${balance > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
                   {balance > 0 ? `RM ${formatRm(balance)}` : '✓'}
