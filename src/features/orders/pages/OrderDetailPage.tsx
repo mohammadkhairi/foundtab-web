@@ -981,14 +981,17 @@ export default function OrderDetailPage() {
       {actionBar}
 
       {/* Print-only receipt — hidden on screen, shown when window.print() is called */}
-      <div className="hidden print:block p-8 text-sm font-sans max-w-sm mx-auto">
-        <div className="text-center mb-5 space-y-0.5">
-          <p className="text-xl font-bold text-gray-900">{orgProfile?.name ?? t('orders_receiptFallbackTitle')}</p>
+      <div className="hidden print:block text-sm font-sans max-w-xs mx-auto">
+        {/* shrink browser page margins so everything fits on one page */}
+        <style>{`@media print { @page { margin: 0.6cm 0.5cm; } }`}</style>
+
+        <div className="text-center mb-3 space-y-0.5">
+          <p className="text-lg font-bold text-gray-900">{orgProfile?.name ?? t('orders_receiptFallbackTitle')}</p>
           {orgProfile?.address && <p className="text-xs text-gray-600">{orgProfile.address}</p>}
           {orgProfile?.contactNumber && <p className="text-xs text-gray-600">{orgProfile.contactNumber}</p>}
         </div>
 
-        <div className="border-t border-b border-gray-900 py-2.5 mb-4 space-y-1 text-xs">
+        <div className="border-t border-b border-gray-900 py-2 mb-3 space-y-0.5 text-xs">
           <div className="flex justify-between">
             <span className="text-gray-500">{t('orders_printLabelOrder')}</span>
             <span className="font-mono font-semibold">#{order.id.slice(0, 8).toUpperCase()}</span>
@@ -1011,7 +1014,7 @@ export default function OrderDetailPage() {
           )}
         </div>
 
-        <div className="space-y-1.5 mb-4">
+        <div className="space-y-1 mb-3">
           {order.items.map((item, i) => (
             <div key={i} className="flex justify-between text-xs">
               <span className="text-gray-800">{item.itemName} <span className="text-gray-400">×{parseFloat(item.quantity)}</span></span>
@@ -1020,7 +1023,7 @@ export default function OrderDetailPage() {
           ))}
         </div>
 
-        <div className="border-t border-gray-900 pt-3 space-y-1 text-xs">
+        <div className="border-t border-gray-900 pt-2 space-y-0.5 text-xs">
           {totalNum !== null && (
             <div className="flex justify-between font-bold text-sm">
               <span>{t('orders_printLabelTotal')}</span>
@@ -1045,12 +1048,12 @@ export default function OrderDetailPage() {
         </div>
 
         {order.notes && (
-          <div className="mt-4 border-t border-gray-200 pt-3 text-xs text-gray-500">
+          <div className="mt-2 border-t border-gray-200 pt-2 text-xs text-gray-500">
             <span className="font-semibold">{t('orders_printNotePrefix')}</span>{order.notes}
           </div>
         )}
 
-        <p className="text-center text-xs text-gray-400 mt-6">{t('orders_printThankYou')}</p>
+        <p className="text-center text-xs text-gray-400 mt-3">{t('orders_printThankYou')}</p>
       </div>
     </div>
   )
