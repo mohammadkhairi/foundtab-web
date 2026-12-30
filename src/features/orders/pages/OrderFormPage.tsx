@@ -59,6 +59,7 @@ export default function OrderFormPage() {
   const [items, setItems] = useState<OrderItem[]>([
     { itemType: 'CATALOGUE', menuItemId: null, productId: null, itemName: '', quantity: '1', catalogPrice: '', pricePerUnit: '' },
   ])
+  const [discount, setDiscount] = useState<string>('')
   const [amountPaid, setAmountPaid] = useState<string>('')
   const [saving, setSaving] = useState(false)
   const [savingMode, setSavingMode] = useState<'draft' | 'confirm'>('draft')
@@ -162,7 +163,9 @@ export default function OrderFormPage() {
     return sum + qty * price
   }, 0)
 
-  const balance = totalAmount - (parseFloat(amountPaid) || 0)
+  const discountAmt = Math.max(0, parseFloat(discount) || 0)
+  const totalDiscountedPrice = Math.max(0, totalAmount - discountAmt)
+  const balance = totalDiscountedPrice - (parseFloat(amountPaid) || 0)
 
   // Effective fulfillment type — constrained to what modules are accessible
   const effectiveFulfillmentType: FulfillmentType =
@@ -222,6 +225,8 @@ export default function OrderFormPage() {
               }
             }),
           totalAmount: totalAmount > 0 ? Math.round(totalAmount * 100) : undefined,
+          discount: discountAmt > 0 ? Math.round(discountAmt * 100) : undefined,
+          totalDiscountedPrice: totalAmount > 0 ? Math.round(totalDiscountedPrice * 100) : undefined,
           amountPaid: amountPaid ? Math.round(parseFloat(amountPaid) * 100) : undefined,
           fulfillmentDate: fulfillmentDate || undefined,
         }),
@@ -480,12 +485,36 @@ export default function OrderFormPage() {
           {/* Stock warning */}
           {lowStockItems.length > 0 && stockWarning}
 
-          {/* Total + paid amount + balance */}
+          {/* Total + discount + paid amount + balance */}
           {totalAmount > 0 && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
+              {discountAmt > 0 && (
+                <div className="flex justify-between items-center text-sm text-gray-500">
+                  <p>{t('orders_subtotal')}</p>
+                  <p className="tabular-nums">RM {formatRm(totalAmount)}</p>
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">
+                  {t('orders_discount')} <span className="text-gray-400">({t('common_optional')})</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+              </div>
               <div className="flex justify-between items-center">
                 <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalAmount)}</p>
+                <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalDiscountedPrice)}</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -612,9 +641,33 @@ export default function OrderFormPage() {
                 {lowStockItems.length > 0 && <div className="mt-4">{stockWarning}</div>}
                 {totalAmount > 0 && (
                   <div className="pt-4 mt-4 border-t border-gray-100 space-y-3">
+                    {discountAmt > 0 && (
+                      <div className="flex justify-between items-center text-sm text-gray-500">
+                        <p>{t('orders_subtotal')}</p>
+                        <p className="tabular-nums">RM {formatRm(totalAmount)}</p>
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                        {t('orders_discount')} <span className="text-gray-400">({t('common_optional')})</span>
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={discount}
+                          onChange={(e) => setDiscount(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        />
+                      </div>
+                    </div>
                     <div className="flex justify-between items-center">
                       <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                      <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalAmount)}</p>
+                      <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalDiscountedPrice)}</p>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">

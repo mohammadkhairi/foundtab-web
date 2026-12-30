@@ -40,6 +40,8 @@ type Order = {
   fulfillmentType: 'STOCK' | 'PRODUCE'
   fulfillmentDate: string | null
   totalAmount: number | null
+  discount: number | null
+  totalDiscountedPrice: number | null
   amountPaid: number | null
   paymentMethod: string | null
   notes: string | null
@@ -254,7 +256,7 @@ export default function OrderDetailPage() {
         (item.totalPrice / 100).toFixed(2),
       ]),
       [],
-      ['Total Amount', '', '', order.totalAmount != null ? (order.totalAmount / 100).toFixed(2) : ''],
+      ['Total Amount', '', '', finalTotal != null ? (finalTotal / 100).toFixed(2) : ''],
       ['Amount Paid', '', '', order.amountPaid != null ? (order.amountPaid / 100).toFixed(2) : ''],
     ]
     const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -290,7 +292,9 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
-  const totalNum = order.totalAmount != null ? order.totalAmount / 100 : null
+  // Use totalDiscountedPrice (after discount) for balance calc; fall back to totalAmount for older orders
+  const finalTotal = order.totalDiscountedPrice ?? order.totalAmount
+  const totalNum = finalTotal != null ? finalTotal / 100 : null
   const payments = order.payments ?? []
   const totalPaidCents = payments.length > 0
     ? payments.reduce((s, p) => s + p.amount, 0)
@@ -298,7 +302,7 @@ export default function OrderDetailPage() {
   const paidNum = totalPaidCents / 100
   const balance = totalNum !== null ? totalNum - paidNum : null
   const isFullyPaid = balance !== null && balance <= 0
-  const canRecordPayment = !['CANCELLED', 'PAID'].includes(order.status) && !isFullyPaid && order.totalAmount != null
+  const canRecordPayment = !['CANCELLED', 'PAID'].includes(order.status) && !isFullyPaid && finalTotal != null
 
   const PAYMENT_METHOD_LABELS: Record<string, string> = {
     CASH: t('orders_paymentCash'),
@@ -647,7 +651,7 @@ export default function OrderDetailPage() {
             {totalNum !== null && (
               <div className="flex justify-between text-xs text-gray-500">
                 <span>{t('orders_orderTotal')}</span>
-                <span className="tabular-nums font-medium text-gray-700">RM {centsToRm(order.totalAmount)}</span>
+                <span className="tabular-nums font-medium text-gray-700">RM {centsToRm(finalTotal)}</span>
               </div>
             )}
             <div className="flex justify-between text-xs text-gray-500">
@@ -790,9 +794,23 @@ export default function OrderDetailPage() {
             </ul>
           )}
           {totalNum !== null && (
-            <div className="border-t border-gray-100 pt-3 flex justify-between">
-              <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-              <p className="text-sm font-semibold text-gray-900">RM {centsToRm(order.totalAmount)}</p>
+            <div className="border-t border-gray-100 pt-3 space-y-1">
+              {order.discount != null && order.discount > 0 && (
+                <>
+                  <div className="flex justify-between text-sm text-gray-500">
+                    <p>{t('orders_subtotal')}</p>
+                    <p className="tabular-nums">RM {centsToRm(order.totalAmount)}</p>
+                  </div>
+                  <div className="flex justify-between text-sm text-orange-600">
+                    <p>{t('orders_discount')}</p>
+                    <p className="tabular-nums">- RM {centsToRm(order.discount)}</p>
+                  </div>
+                </>
+              )}
+              <div className="flex justify-between">
+                <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
+                <p className="text-sm font-semibold text-gray-900">RM {centsToRm(finalTotal)}</p>
+              </div>
             </div>
           )}
           {paymentSection}
@@ -966,9 +984,21 @@ export default function OrderDetailPage() {
                     </tbody>
                     {totalNum !== null && (
                       <tfoot>
+                        {order.discount != null && order.discount > 0 && (
+                          <>
+                            <tr>
+                              <td colSpan={3} className="pt-2 pr-4 text-sm text-gray-500">{t('orders_subtotal')}</td>
+                              <td className="pt-2 text-right text-sm text-gray-500 tabular-nums">RM {centsToRm(order.totalAmount)}</td>
+                            </tr>
+                            <tr>
+                              <td colSpan={3} className="pt-1 pr-4 text-sm text-orange-600">{t('orders_discount')}</td>
+                              <td className="pt-1 text-right text-sm text-orange-600 tabular-nums">- RM {centsToRm(order.discount)}</td>
+                            </tr>
+                          </>
+                        )}
                         <tr className="border-t border-gray-200">
                           <td colSpan={3} className="pt-3 pr-4 text-sm font-bold text-gray-900">{t('orders_totalAmount')}</td>
-                          <td className="pt-3 text-right text-sm font-bold text-gray-900 tabular-nums">RM {centsToRm(order.totalAmount)}</td>
+                          <td className="pt-3 text-right text-sm font-bold text-gray-900 tabular-nums">RM {centsToRm(finalTotal)}</td>
                         </tr>
                       </tfoot>
                     )}
@@ -1034,7 +1064,7 @@ export default function OrderDetailPage() {
           {totalNum !== null && (
             <div className="flex justify-between font-bold text-sm">
               <span>{t('orders_printLabelTotal')}</span>
-              <span className="tabular-nums">RM {centsToRm(order.totalAmount)}</span>
+              <span className="tabular-nums">RM {centsToRm(finalTotal)}</span>
             </div>
           )}
           {paidNum !== null && (
