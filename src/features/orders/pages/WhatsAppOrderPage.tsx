@@ -34,7 +34,17 @@ function emptyItem(): EditableItem {
   return { itemName: '', quantity: 1, pricePerUnit: null, totalPrice: null, productId: null, productName: null }
 }
 
-const ORDER_TEMPLATE = `Name:
+const LANG_LABELS = [
+  { key: 'en', label: 'EN' },
+  { key: 'bm', label: 'BM' },
+  { key: 'zh', label: '中文' },
+  { key: 'ta', label: 'தமிழ்' },
+] as const
+
+type TemplateLang = (typeof LANG_LABELS)[number]['key']
+
+const ORDER_TEMPLATES: Record<TemplateLang, string> = {
+  en: `Name:
 Phone:
 Address:
 Date of Delivery:
@@ -43,10 +53,41 @@ Time Required:
 Order List :-
 1.
 2.
-`
+`,
+  bm: `Nama:
+No. Telefon:
+Alamat:
+Tarikh Penghantaran:
+Masa Diperlukan:
 
-async function copyOrderTemplate() {
-  await navigator.clipboard.writeText(ORDER_TEMPLATE)
+Senarai Pesanan :-
+1.
+2.
+`,
+  zh: `姓名：
+电话：
+地址：
+送货日期：
+所需时间：
+
+订单列表：
+1.
+2.
+`,
+  ta: `பெயர்:
+தொலைபேசி:
+முகவரி:
+டெலிவரி தேதி:
+தேவையான நேரம்:
+
+ஆர்டர் பட்டியல் :-
+1.
+2.
+`,
+}
+
+async function copyOrderTemplate(lang: TemplateLang) {
+  await navigator.clipboard.writeText(ORDER_TEMPLATES[lang])
 }
 
 export default function WhatsAppOrderPage() {
@@ -55,6 +96,7 @@ export default function WhatsAppOrderPage() {
   const t = useT()
   const { canUseFeature, isProductRecords } = useFeatureFlags()
 
+  const [lang, setLang] = useState<TemplateLang>('en')
   const [message, setMessage] = useState('')
   const [copied, setCopied] = useState(false)
   const [parsing, setParsing] = useState(false)
@@ -246,26 +288,44 @@ export default function WhatsAppOrderPage() {
               {t('orders_whatsappDesc')}
             </div>
 
-            <button
-              onClick={() => { void copyOrderTemplate().then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}
-              className="flex items-center gap-2 text-sm text-brand-600 font-medium border border-brand-200 bg-white rounded-xl px-4 py-2.5 hover:bg-brand-50 transition-colors"
-            >
-              {copied ? (
-                <>
-                  <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span className="text-emerald-600">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  Copy order template
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex rounded-lg border border-gray-200 overflow-hidden">
+                {LANG_LABELS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    onClick={() => setLang(key)}
+                    className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                      lang === key
+                        ? 'bg-brand-500 text-white'
+                        : 'bg-white text-gray-500 hover:bg-gray-50'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => { void copyOrderTemplate(lang).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}
+                className="flex items-center gap-2 text-sm text-brand-600 font-medium border border-brand-200 bg-white rounded-xl px-4 py-2.5 hover:bg-brand-50 transition-colors"
+              >
+                {copied ? (
+                  <>
+                    <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span className="text-emerald-600">Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    Copy order template
+                  </>
+                )}
+              </button>
+            </div>
 
             <textarea
               value={message}
