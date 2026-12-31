@@ -294,8 +294,9 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
-  // totalAmount is the grand total (includes deliveryFee). totalDiscountedPrice is used when a discount was applied.
-  const finalTotal = order.totalAmount
+  // totalAmount = items subtotal; grand total = (totalDiscountedPrice ?? totalAmount) + deliveryFee
+  const afterDiscount = order.totalDiscountedPrice ?? order.totalAmount
+  const finalTotal = afterDiscount != null ? afterDiscount + (order.deliveryFee ?? 0) : null
   const totalNum = finalTotal != null ? finalTotal / 100 : null
   const payments = order.payments ?? []
   const totalPaidCents = payments.length > 0
@@ -995,7 +996,7 @@ export default function OrderDetailPage() {
                         {((order.discount != null && order.discount > 0) || (order.deliveryFee != null && order.deliveryFee > 0)) && (
                           <tr>
                             <td colSpan={3} className="pt-2 pr-4 text-sm text-gray-500">{t('orders_subtotal')}</td>
-                            <td className="pt-2 text-right text-sm text-gray-500 tabular-nums">RM {centsToRm(order.totalAmount)}</td>
+                            <td className="pt-2 text-right text-sm text-gray-500 tabular-nums">RM {centsToRm(order.items.reduce((s, i) => s + (i.totalPrice ?? 0), 0))}</td>
                           </tr>
                         )}
                         {order.discount != null && order.discount > 0 && (
@@ -1079,7 +1080,7 @@ export default function OrderDetailPage() {
             <>
               <div className="flex justify-between text-gray-500">
                 <span>{t('orders_subtotal')}</span>
-                <span className="tabular-nums">RM {centsToRm(order.totalAmount)}</span>
+                <span className="tabular-nums">RM {centsToRm(order.items.reduce((s, i) => s + (i.totalPrice ?? 0), 0))}</span>
               </div>
               <div className="flex justify-between text-orange-600">
                 <span>{t('orders_discount')}</span>
