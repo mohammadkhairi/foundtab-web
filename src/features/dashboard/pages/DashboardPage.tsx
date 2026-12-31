@@ -272,6 +272,20 @@ export default function DashboardPage() {
               />
             </div>
 
+            {/* Total paid vs unpaid */}
+            {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalPaid')}</p>
+                  <p className="text-2xl font-bold mt-1.5 text-emerald-600">RM {centsToRm(d.orderBalance.totalPaid)}</p>
+                </div>
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalOwed')}</p>
+                  <p className={`text-2xl font-bold mt-1.5 ${d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'}`}>RM {centsToRm(d.orderBalance.totalOwed)}</p>
+                </div>
+              </div>
+            )}
+
             {/* Row 2: Value cards */}
             <div className={`grid gap-4 ${canUseFeature('dashboard.stock_values') ? 'grid-cols-4' : 'grid-cols-2'}`}>
               {canUseFeature('dashboard.stock_values') && (
@@ -292,20 +306,6 @@ export default function DashboardPage() {
                 <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.grossMargin.toFixed(1)}%</p>
               </div>
             </div>
-
-            {/* Total paid vs unpaid */}
-            {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white rounded-xl border border-gray-200 p-5">
-                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalPaid')}</p>
-                  <p className="text-2xl font-bold mt-1.5 text-emerald-600">RM {centsToRm(d.orderBalance.totalPaid)}</p>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 p-5">
-                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalOwed')}</p>
-                  <p className={`text-2xl font-bold mt-1.5 ${d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'}`}>RM {centsToRm(d.orderBalance.totalOwed)}</p>
-                </div>
-              </div>
-            )}
 
             {/* Row 2b: Average Check */}
             {canUseFeature('dashboard.avg_check') && (
@@ -687,6 +687,14 @@ function MobileOverview({
         />
       </div>
 
+      {/* Total paid vs unpaid */}
+      {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
+        <div className="grid grid-cols-2 gap-3">
+          <MobileMetricCard label={t('dashboard_totalPaid')} value={`RM ${centsToRm(d.orderBalance.totalPaid)}`} valueClass="text-emerald-600" />
+          <MobileMetricCard label={t('dashboard_totalOwed')} value={`RM ${centsToRm(d.orderBalance.totalOwed)}`} valueClass={d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'} />
+        </div>
+      )}
+
       {/* Orders + Margin row */}
       <div className="grid grid-cols-2 gap-3">
         <MobileMetricCard label={t('dashboard_orders')} value={String(d.monthly.totalOrders)}>
@@ -696,14 +704,6 @@ function MobileOverview({
         </MobileMetricCard>
         <MobileMetricCard label={t('dashboard_margin')} value={`${d.monthly.grossMargin.toFixed(1)}%`} />
       </div>
-
-      {/* Total paid vs unpaid */}
-      {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
-        <div className="grid grid-cols-2 gap-3">
-          <MobileMetricCard label={t('dashboard_totalPaid')} value={`RM ${centsToRm(d.orderBalance.totalPaid)}`} valueClass="text-emerald-600" />
-          <MobileMetricCard label={t('dashboard_totalOwed')} value={`RM ${centsToRm(d.orderBalance.totalOwed)}`} valueClass={d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'} />
-        </div>
-      )}
 
       {/* Stock values */}
       {canUseFeature('dashboard.stock_values') && (
