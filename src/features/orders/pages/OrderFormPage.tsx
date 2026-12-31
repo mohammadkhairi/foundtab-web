@@ -272,6 +272,12 @@ export default function OrderFormPage() {
 
   const tomorrowStr = tomorrowMYT()
 
+  function formatDisplayDate(isoDate: string): string {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+    const [y, m, d] = isoDate.split('-').map(Number)
+    return `${d} ${months[m - 1]} ${y}`
+  }
+
   // Show the toggle only when both options are available
   const typeToggle = canFulfillFromStock && canProduce ? (
     <div className="flex rounded-xl border border-gray-200 overflow-hidden">
@@ -522,78 +528,82 @@ export default function OrderFormPage() {
           {/* Stock warning */}
           {lowStockItems.length > 0 && stockWarning}
 
-          {/* Total + discount + paid amount + balance */}
-          {totalAmount > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
-              {discountAmt > 0 && (
-                <div className="flex justify-between items-center text-sm text-gray-500">
-                  <p>{t('orders_subtotal')}</p>
-                  <p className="tabular-nums">RM {formatRm(totalAmount)}</p>
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  {t('orders_discount')} <span className="text-gray-400">({t('common_optional')})</span>
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    value={discount}
-                    onChange={(e) => setDiscount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  {t('orders_deliveryFee')} <span className="text-gray-400">({t('common_optional')})</span>
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    value={deliveryFee}
-                    onChange={(e) => setDeliveryFee(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-between items-center">
-                <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                <p className="text-sm font-semibold text-gray-900">RM {formatRm(grandTotal)}</p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  {t('orders_amountPaid')} <span className="text-gray-400">({t('common_optional')})</span>
-                </label>
+          {/* Discount + delivery fee (always visible) + totals (only when items) */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                {t('orders_discount')} <span className="text-gray-400">({t('common_optional')})</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
                 <input
-                  type="text"
+                  type="number"
                   inputMode="decimal"
-                  value={amountPaid}
-                  onChange={(e) => setAmountPaid(e.target.value)}
+                  min="0"
+                  step="0.01"
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                  disabled={totalAmount === 0}
                   placeholder="0.00"
-                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
                 />
               </div>
-              {amountPaid !== '' && (
-                <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-                  <p className="text-sm text-gray-600">{t('orders_balance')}</p>
-                  <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
-                    RM {formatRm(balance)}
-                  </p>
-                </div>
-              )}
             </div>
-          )}
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                {t('orders_deliveryFee')} <span className="text-gray-400">({t('common_optional')})</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={deliveryFee}
+                  onChange={(e) => setDeliveryFee(e.target.value)}
+                  disabled={totalAmount === 0}
+                  placeholder="0.00"
+                  className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
+                />
+              </div>
+            </div>
+            {totalAmount > 0 && (
+              <>
+                {discountAmt > 0 && (
+                  <div className="flex justify-between items-center text-sm text-gray-500">
+                    <p>{t('orders_subtotal')}</p>
+                    <p className="tabular-nums">RM {formatRm(totalAmount)}</p>
+                  </div>
+                )}
+                <div className="flex justify-between items-center">
+                  <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
+                  <p className="text-sm font-semibold text-gray-900">RM {formatRm(grandTotal)}</p>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    {t('orders_amountPaid')} <span className="text-gray-400">({t('common_optional')})</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+                {amountPaid !== '' && (
+                  <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+                    <p className="text-sm text-gray-600">{t('orders_balance')}</p>
+                    <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                      RM {formatRm(balance)}
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
           {/* Details */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-4">
@@ -604,7 +614,7 @@ export default function OrderFormPage() {
                 {t('orders_fulfillmentDateLabel')} <span className="text-gray-400 font-normal">{t('orders_fulfillmentDateHint')}</span>
               </label>
               <input id="fulfillment-m" type="date" min={tomorrowStr} value={fulfillmentDate} onChange={(e) => setFulfillmentDate(e.target.value)} className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">{t('orders_scheduledFor').replace('{date}', fulfillmentDate)}</p>}
+              {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">{t('orders_scheduledFor').replace('{date}', formatDisplayDate(fulfillmentDate))}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="order-notes-m">
@@ -695,77 +705,81 @@ export default function OrderFormPage() {
               <div className="bg-white rounded-xl border border-gray-100 shadow-card p-6">
                 {itemsSection}
                 {lowStockItems.length > 0 && <div className="mt-4">{stockWarning}</div>}
-                {totalAmount > 0 && (
-                  <div className="pt-4 mt-4 border-t border-gray-100 space-y-3">
-                    {discountAmt > 0 && (
-                      <div className="flex justify-between items-center text-sm text-gray-500">
-                        <p>{t('orders_subtotal')}</p>
-                        <p className="tabular-nums">RM {formatRm(totalAmount)}</p>
-                      </div>
-                    )}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
-                        {t('orders_discount')} <span className="text-gray-400">({t('common_optional')})</span>
-                      </label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          step="0.01"
-                          value={discount}
-                          onChange={(e) => setDiscount(e.target.value)}
-                          placeholder="0.00"
-                          className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
-                        {t('orders_deliveryFee')} <span className="text-gray-400">({t('common_optional')})</span>
-                      </label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          step="0.01"
-                          value={deliveryFee}
-                          onChange={(e) => setDeliveryFee(e.target.value)}
-                          placeholder="0.00"
-                          className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                        />
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                      <p className="text-sm font-semibold text-gray-900">RM {formatRm(grandTotal)}</p>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
-                        {t('orders_amountPaid')} <span className="text-gray-400">({t('common_optional')})</span>
-                      </label>
+                <div className="pt-4 mt-4 border-t border-gray-100 space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                      {t('orders_discount')} <span className="text-gray-400">({t('common_optional')})</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
                       <input
-                        type="text"
+                        type="number"
                         inputMode="decimal"
-                        value={amountPaid}
-                        onChange={(e) => setAmountPaid(e.target.value)}
+                        min="0"
+                        step="0.01"
+                        value={discount}
+                        onChange={(e) => setDiscount(e.target.value)}
+                        disabled={totalAmount === 0}
                         placeholder="0.00"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
                       />
                     </div>
-                    {amountPaid !== '' && (
-                      <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-                        <p className="text-sm text-gray-600">{t('orders_balance')}</p>
-                        <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
-                          RM {formatRm(balance)}
-                        </p>
-                      </div>
-                    )}
                   </div>
-                )}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                      {t('orders_deliveryFee')} <span className="text-gray-400">({t('common_optional')})</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.01"
+                        value={deliveryFee}
+                        onChange={(e) => setDeliveryFee(e.target.value)}
+                        disabled={totalAmount === 0}
+                        placeholder="0.00"
+                        className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+                  {totalAmount > 0 && (
+                    <>
+                      {discountAmt > 0 && (
+                        <div className="flex justify-between items-center text-sm text-gray-500">
+                          <p>{t('orders_subtotal')}</p>
+                          <p className="tabular-nums">RM {formatRm(totalAmount)}</p>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center">
+                        <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
+                        <p className="text-sm font-semibold text-gray-900">RM {formatRm(grandTotal)}</p>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          {t('orders_amountPaid')} <span className="text-gray-400">({t('common_optional')})</span>
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={amountPaid}
+                          onChange={(e) => setAmountPaid(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        />
+                      </div>
+                      {amountPaid !== '' && (
+                        <div className="flex justify-between items-center pt-2 border-t border-gray-100">
+                          <p className="text-sm text-gray-600">{t('orders_balance')}</p>
+                          <p className={`text-sm font-semibold ${balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                            RM {formatRm(balance)}
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -796,7 +810,7 @@ export default function OrderFormPage() {
                     {t('orders_fulfillmentDateLabel')} <span className="text-gray-400 font-normal">({t('common_optional')})</span>
                   </label>
                   <input id="fulfillment-d" type="date" min={tomorrowStr} value={fulfillmentDate} onChange={(e) => setFulfillmentDate(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                  {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">{t('orders_scheduledFor').replace('{date}', fulfillmentDate)}</p>}
+                  {fulfillmentDate && <p className="text-xs text-blue-600 mt-1">{t('orders_scheduledFor').replace('{date}', formatDisplayDate(fulfillmentDate))}</p>}
                 </div>
 
                 <div>

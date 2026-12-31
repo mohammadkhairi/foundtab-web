@@ -678,7 +678,7 @@ export default function OrderDetailPage() {
   ) : null
 
   return (
-    <div className="min-h-screen bg-brand-50 md:bg-white pb-48 md:pb-28">
+    <div className="min-h-screen bg-brand-50 pb-48 md:pb-28">
       {cancelModal}
       {statusModal}
       {paymentHistoryModal}
