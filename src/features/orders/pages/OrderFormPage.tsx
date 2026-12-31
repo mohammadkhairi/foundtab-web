@@ -29,6 +29,7 @@ type FormData = {
 
 type FulfillmentType = 'STOCK' | 'PRODUCE'
 type PaymentMethod = 'CASH' | 'CARD' | 'ONLINE' | 'TRANSFER'
+type DeliveryMethod = 'SELF_DELIVERY' | 'SELF_PICKUP' | 'COURIER' | 'OTHER'
 
 const BackArrow = () => (
   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -47,6 +48,12 @@ export default function OrderFormPage() {
     { value: 'ONLINE', label: t('orders_paymentOnline') },
     { value: 'TRANSFER', label: t('orders_paymentTransfer') },
   ]
+  const deliveryMethods: { value: DeliveryMethod; label: string }[] = [
+    { value: 'SELF_DELIVERY', label: t('orders_deliveryMethodSelfDelivery') },
+    { value: 'SELF_PICKUP', label: t('orders_deliveryMethodSelfPickup') },
+    { value: 'COURIER', label: t('orders_deliveryMethodCourier') },
+    { value: 'OTHER', label: t('orders_deliveryMethodOther') },
+  ]
   const { canUseFeature, isAccessible } = useFeatureFlags()
   const canFulfillFromStock = isAccessible('products')
   const canProduce = canUseFeature('productions.order_link')
@@ -60,6 +67,8 @@ export default function OrderFormPage() {
     { itemType: 'CATALOGUE', menuItemId: null, productId: null, itemName: '', quantity: '1', catalogPrice: '', pricePerUnit: '' },
   ])
   const [discount, setDiscount] = useState<string>('')
+  const [deliveryFee, setDeliveryFee] = useState<string>('')
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod | null>(null)
   const [amountPaid, setAmountPaid] = useState<string>('')
   const [saving, setSaving] = useState(false)
   const [savingMode, setSavingMode] = useState<'draft' | 'confirm'>('draft')
@@ -165,7 +174,9 @@ export default function OrderFormPage() {
 
   const discountAmt = Math.max(0, parseFloat(discount) || 0)
   const totalDiscountedPrice = Math.max(0, totalAmount - discountAmt)
-  const balance = totalDiscountedPrice - (parseFloat(amountPaid) || 0)
+  const deliveryFeeAmt = Math.max(0, parseFloat(deliveryFee) || 0)
+  const grandTotal = totalDiscountedPrice + deliveryFeeAmt
+  const balance = grandTotal - (parseFloat(amountPaid) || 0)
 
   // Effective fulfillment type — constrained to what modules are accessible
   const effectiveFulfillmentType: FulfillmentType =
@@ -227,6 +238,8 @@ export default function OrderFormPage() {
           totalAmount: totalAmount > 0 ? Math.round(totalAmount * 100) : undefined,
           discount: discountAmt > 0 ? Math.round(discountAmt * 100) : undefined,
           totalDiscountedPrice: totalAmount > 0 ? Math.round(totalDiscountedPrice * 100) : undefined,
+          deliveryFee: deliveryFeeAmt > 0 ? Math.round(deliveryFeeAmt * 100) : undefined,
+          deliveryMethod: deliveryMethod ?? undefined,
           amountPaid: amountPaid ? Math.round(parseFloat(amountPaid) * 100) : undefined,
           fulfillmentDate: fulfillmentDate || undefined,
         }),
@@ -297,6 +310,30 @@ export default function OrderFormPage() {
             }`}
           >
             {pm.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
+  const deliveryMethodPicker = (
+    <div>
+      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+        {t('orders_deliveryMethod')} <span className="normal-case font-normal text-gray-400">({t('common_optional')})</span>
+      </p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {deliveryMethods.map((dm) => (
+          <button
+            key={dm.value}
+            type="button"
+            onClick={() => setDeliveryMethod(deliveryMethod === dm.value ? null : dm.value)}
+            className={`py-2 text-sm font-medium rounded-lg border transition-colors ${
+              deliveryMethod === dm.value
+                ? 'bg-brand-500 text-white border-brand-500'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-brand-300'
+            }`}
+          >
+            {dm.label}
           </button>
         ))}
       </div>
@@ -512,9 +549,27 @@ export default function OrderFormPage() {
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">
+                  {t('orders_deliveryFee')} <span className="text-gray-400">({t('common_optional')})</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={deliveryFee}
+                    onChange={(e) => setDeliveryFee(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+              </div>
               <div className="flex justify-between items-center">
                 <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalDiscountedPrice)}</p>
+                <p className="text-sm font-semibold text-gray-900">RM {formatRm(grandTotal)}</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -543,6 +598,7 @@ export default function OrderFormPage() {
           {/* Details */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-4 space-y-4">
             {paymentMethodPicker}
+            {deliveryMethodPicker}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="fulfillment-m">
                 {t('orders_fulfillmentDateLabel')} <span className="text-gray-400 font-normal">{t('orders_fulfillmentDateHint')}</span>
@@ -665,9 +721,27 @@ export default function OrderFormPage() {
                         />
                       </div>
                     </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                        {t('orders_deliveryFee')} <span className="text-gray-400">({t('common_optional')})</span>
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">RM</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={deliveryFee}
+                          onChange={(e) => setDeliveryFee(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        />
+                      </div>
+                    </div>
                     <div className="flex justify-between items-center">
                       <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
-                      <p className="text-sm font-semibold text-gray-900">RM {formatRm(totalDiscountedPrice)}</p>
+                      <p className="text-sm font-semibold text-gray-900">RM {formatRm(grandTotal)}</p>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -714,6 +788,8 @@ export default function OrderFormPage() {
                 )}
 
                 {paymentMethodPicker}
+
+                {deliveryMethodPicker}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="fulfillment-d">

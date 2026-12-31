@@ -73,6 +73,8 @@ export default function WhatsAppOrderPage() {
   const [items, setItems] = useState<EditableItem[]>([])
   const [amountPaid, setAmountPaid] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('')
+  const [deliveryFee, setDeliveryFee] = useState('')
+  const [deliveryMethod, setDeliveryMethod] = useState('')
 
   // Product linking
   const [products, setProducts] = useState<Product[]>([])
@@ -197,6 +199,8 @@ export default function WhatsAppOrderPage() {
           totalAmount: totalAmountRm != null ? Math.round(totalAmountRm * 100) : undefined,
           amountPaid: paidRm != null ? Math.round(paidRm * 100) : undefined,
           paymentMethod: paymentMethod || undefined,
+          deliveryFee: deliveryFee !== '' ? Math.round(parseFloat(deliveryFee) * 100) : undefined,
+          deliveryMethod: deliveryMethod || undefined,
           channel: 'WHATSAPP',
           whatsappRawText: message,
           items: items.map((item) => ({
@@ -482,7 +486,7 @@ export default function WhatsAppOrderPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Method</label>
+                  <label className="block text-xs text-gray-500 mb-1">Payment method</label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
@@ -493,6 +497,33 @@ export default function WhatsAppOrderPage() {
                     <option value="ONLINE">Online</option>
                     <option value="TRANSFER">Transfer</option>
                     <option value="CARD">Card</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Delivery fee (RM)</label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={deliveryFee}
+                    onChange={(e) => setDeliveryFee(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Delivery method</label>
+                  <select
+                    value={deliveryMethod}
+                    onChange={(e) => setDeliveryMethod(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-300"
+                  >
+                    <option value="">—</option>
+                    <option value="SELF_DELIVERY">Self Delivery</option>
+                    <option value="SELF_PICKUP">Self Pickup</option>
+                    <option value="COURIER">Courier</option>
+                    <option value="OTHER">Other</option>
                   </select>
                 </div>
               </div>
