@@ -65,7 +65,7 @@ type DashboardResponse = {
   values: { readyStockValue: number; rawMaterialValue: number }
   avgCheck: AvgCheck
   targets: DashboardTargets
-  orderBalance: { totalPaid: number; totalOwed: number }
+  orderBalance?: { totalPaid: number; totalOwed: number }
   stock: StockItem[]
   finishedGoods: FinishedGoodsItem[]
   showChecklist: boolean
@@ -294,7 +294,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Total paid vs unpaid */}
-            {(d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
+            {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalPaid')}</p>
@@ -698,7 +698,7 @@ function MobileOverview({
       </div>
 
       {/* Total paid vs unpaid */}
-      {(d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
+      {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
         <div className="grid grid-cols-2 gap-3">
           <MobileMetricCard label={t('dashboard_totalPaid')} value={`RM ${centsToRm(d.orderBalance.totalPaid)}`} valueClass="text-emerald-600" />
           <MobileMetricCard label={t('dashboard_totalOwed')} value={`RM ${centsToRm(d.orderBalance.totalOwed)}`} valueClass={d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'} />

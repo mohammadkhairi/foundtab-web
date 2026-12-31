@@ -235,7 +235,7 @@ export default function OrderFormPage() {
                 totalPrice: Math.round(qty * price * 100),
               }
             }),
-          totalAmount: totalAmount > 0 ? Math.round(totalAmount * 100) : undefined,
+          totalAmount: grandTotal > 0 ? Math.round(grandTotal * 100) : undefined,
           discount: discountAmt > 0 ? Math.round(discountAmt * 100) : undefined,
           totalDiscountedPrice: totalAmount > 0 ? Math.round(totalDiscountedPrice * 100) : undefined,
           deliveryFee: deliveryFeeAmt > 0 ? Math.round(deliveryFeeAmt * 100) : undefined,

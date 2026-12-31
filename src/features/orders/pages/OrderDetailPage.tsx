@@ -294,9 +294,8 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
-  // Use totalDiscountedPrice (after discount) + deliveryFee for balance calc; fall back to totalAmount for older orders
-  const baseTotal = order.totalDiscountedPrice ?? order.totalAmount
-  const finalTotal = baseTotal !== null ? baseTotal + (order.deliveryFee ?? 0) : null
+  // totalAmount is the grand total (includes deliveryFee). totalDiscountedPrice is used when a discount was applied.
+  const finalTotal = order.totalAmount
   const totalNum = finalTotal != null ? finalTotal / 100 : null
   const payments = order.payments ?? []
   const totalPaidCents = payments.length > 0
@@ -801,7 +800,7 @@ export default function OrderDetailPage() {
               {(order.discount != null && order.discount > 0) || (order.deliveryFee != null && order.deliveryFee > 0) ? (
                 <div className="flex justify-between text-sm text-gray-500">
                   <p>{t('orders_subtotal')}</p>
-                  <p className="tabular-nums">RM {centsToRm(order.totalAmount)}</p>
+                  <p className="tabular-nums">RM {centsToRm(order.items.reduce((s, i) => s + (i.totalPrice ?? 0), 0))}</p>
                 </div>
               ) : null}
               {order.discount != null && order.discount > 0 && (
