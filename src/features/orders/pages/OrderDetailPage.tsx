@@ -42,6 +42,8 @@ type Order = {
   totalAmount: number | null
   discount: number | null
   totalDiscountedPrice: number | null
+  deliveryFee: number | null
+  deliveryMethod: string | null
   amountPaid: number | null
   paymentMethod: string | null
   notes: string | null
@@ -292,8 +294,9 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
-  // Use totalDiscountedPrice (after discount) for balance calc; fall back to totalAmount for older orders
-  const finalTotal = order.totalDiscountedPrice ?? order.totalAmount
+  // Use totalDiscountedPrice (after discount) + deliveryFee for balance calc; fall back to totalAmount for older orders
+  const baseTotal = order.totalDiscountedPrice ?? order.totalAmount
+  const finalTotal = baseTotal !== null ? baseTotal + (order.deliveryFee ?? 0) : null
   const totalNum = finalTotal != null ? finalTotal / 100 : null
   const payments = order.payments ?? []
   const totalPaidCents = payments.length > 0
@@ -795,17 +798,23 @@ export default function OrderDetailPage() {
           )}
           {totalNum !== null && (
             <div className="border-t border-gray-100 pt-3 space-y-1">
+              {(order.discount != null && order.discount > 0) || (order.deliveryFee != null && order.deliveryFee > 0) ? (
+                <div className="flex justify-between text-sm text-gray-500">
+                  <p>{t('orders_subtotal')}</p>
+                  <p className="tabular-nums">RM {centsToRm(order.totalAmount)}</p>
+                </div>
+              ) : null}
               {order.discount != null && order.discount > 0 && (
-                <>
-                  <div className="flex justify-between text-sm text-gray-500">
-                    <p>{t('orders_subtotal')}</p>
-                    <p className="tabular-nums">RM {centsToRm(order.totalAmount)}</p>
-                  </div>
-                  <div className="flex justify-between text-sm text-orange-600">
-                    <p>{t('orders_discount')}</p>
-                    <p className="tabular-nums">- RM {centsToRm(order.discount)}</p>
-                  </div>
-                </>
+                <div className="flex justify-between text-sm text-orange-600">
+                  <p>{t('orders_discount')}</p>
+                  <p className="tabular-nums">- RM {centsToRm(order.discount)}</p>
+                </div>
+              )}
+              {order.deliveryFee != null && order.deliveryFee > 0 && (
+                <div className="flex justify-between text-sm text-gray-600">
+                  <p>{t('orders_deliveryFee')}</p>
+                  <p className="tabular-nums">+ RM {centsToRm(order.deliveryFee)}</p>
+                </div>
               )}
               <div className="flex justify-between">
                 <p className="text-sm font-semibold text-gray-900">{t('orders_totalAmount')}</p>
@@ -984,17 +993,23 @@ export default function OrderDetailPage() {
                     </tbody>
                     {totalNum !== null && (
                       <tfoot>
+                        {((order.discount != null && order.discount > 0) || (order.deliveryFee != null && order.deliveryFee > 0)) && (
+                          <tr>
+                            <td colSpan={3} className="pt-2 pr-4 text-sm text-gray-500">{t('orders_subtotal')}</td>
+                            <td className="pt-2 text-right text-sm text-gray-500 tabular-nums">RM {centsToRm(order.totalAmount)}</td>
+                          </tr>
+                        )}
                         {order.discount != null && order.discount > 0 && (
-                          <>
-                            <tr>
-                              <td colSpan={3} className="pt-2 pr-4 text-sm text-gray-500">{t('orders_subtotal')}</td>
-                              <td className="pt-2 text-right text-sm text-gray-500 tabular-nums">RM {centsToRm(order.totalAmount)}</td>
-                            </tr>
-                            <tr>
-                              <td colSpan={3} className="pt-1 pr-4 text-sm text-orange-600">{t('orders_discount')}</td>
-                              <td className="pt-1 text-right text-sm text-orange-600 tabular-nums">- RM {centsToRm(order.discount)}</td>
-                            </tr>
-                          </>
+                          <tr>
+                            <td colSpan={3} className="pt-1 pr-4 text-sm text-orange-600">{t('orders_discount')}</td>
+                            <td className="pt-1 text-right text-sm text-orange-600 tabular-nums">- RM {centsToRm(order.discount)}</td>
+                          </tr>
+                        )}
+                        {order.deliveryFee != null && order.deliveryFee > 0 && (
+                          <tr>
+                            <td colSpan={3} className="pt-1 pr-4 text-sm text-gray-600">{t('orders_deliveryFee')}</td>
+                            <td className="pt-1 text-right text-sm text-gray-600 tabular-nums">+ RM {centsToRm(order.deliveryFee)}</td>
+                          </tr>
                         )}
                         <tr className="border-t border-gray-200">
                           <td colSpan={3} className="pt-3 pr-4 text-sm font-bold text-gray-900">{t('orders_totalAmount')}</td>
@@ -1061,6 +1076,24 @@ export default function OrderDetailPage() {
         </div>
 
         <div className="border-t border-gray-900 pt-2 space-y-0.5 text-xs">
+          {order.discount != null && order.discount > 0 && (
+            <>
+              <div className="flex justify-between text-gray-500">
+                <span>{t('orders_subtotal')}</span>
+                <span className="tabular-nums">RM {centsToRm(order.totalAmount)}</span>
+              </div>
+              <div className="flex justify-between text-orange-600">
+                <span>{t('orders_discount')}</span>
+                <span className="tabular-nums">- RM {centsToRm(order.discount)}</span>
+              </div>
+            </>
+          )}
+          {order.deliveryFee != null && order.deliveryFee > 0 && (
+            <div className="flex justify-between text-gray-600">
+              <span>{t('orders_deliveryFee')}</span>
+              <span className="tabular-nums">+ RM {centsToRm(order.deliveryFee)}</span>
+            </div>
+          )}
           {totalNum !== null && (
             <div className="flex justify-between font-bold text-sm">
               <span>{t('orders_printLabelTotal')}</span>
