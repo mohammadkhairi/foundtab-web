@@ -40,10 +40,10 @@ type Order = {
   fulfillmentType: 'STOCK' | 'PRODUCE'
   fulfillmentDate: string | null
   totalAmount: number | null
+  subAmount: number | null
   discount: number | null
   totalDiscountedPrice: number | null
   deliveryFee: number | null
-  grandTotal: number | null
   deliveryMethod: string | null
   amountPaid: number | null
   paymentMethod: string | null
@@ -295,7 +295,7 @@ export default function OrderDetailPage() {
   const isProduceOrder = order.fulfillmentType === 'PRODUCE'
   const linkedProductions = linkedProductionsData?.items ?? []
 
-  const finalTotal = order.grandTotal
+  const finalTotal = order.totalAmount
   const totalNum = finalTotal != null ? finalTotal / 100 : null
   const payments = order.payments ?? []
   const totalPaidCents = payments.length > 0
