@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { ApiError } from '../../../lib/api'
 import { Joyride, type EventData, STATUS } from 'react-joyride'
@@ -41,14 +41,21 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: 'bg-red-100 text-red-600',
 }
 
+type PaymentFilter = 'all' | 'unpaid' | 'partial' | 'paid'
+
 export default function OrderListPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { token, refreshToken } = useAuth()
   const t = useT()
   const { formatDate } = useFormatDate()
   const { steps, shouldRun, onTourFinish } = useOnboardingTour('orders')
   const { canUseFeature } = useFeatureFlags()
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const initPayment = searchParams.get('paymentFilter') as PaymentFilter | null
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>(
+    initPayment && ['unpaid', 'partial', 'paid'].includes(initPayment) ? initPayment : 'all',
+  )
   const [page, setPage] = useState(1)
   const [releasing, setReleasing] = useState(false)
 
@@ -92,14 +99,27 @@ export default function OrderListPage() {
       : []),
   ]
 
+  const paymentFilters: { value: PaymentFilter; label: string }[] = [
+    { value: 'all', label: t('orders_paymentAll') },
+    { value: 'unpaid', label: t('orders_paymentUnpaid') },
+    { value: 'partial', label: t('orders_paymentPartial') },
+    { value: 'paid', label: t('orders_paymentPaid') },
+  ]
+
+  function handlePaymentFilterChange(value: PaymentFilter) {
+    setPaymentFilter(value)
+    setPage(1)
+  }
+
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['orders', statusFilter, page],
+    queryKey: ['orders', statusFilter, paymentFilter, page],
     queryFn: () => {
       const params = new URLSearchParams()
       params.set('page', String(page))
       if (statusFilter === 'preparing') params.set('active', 'true')
       else if (statusFilter === 'future') params.set('future', 'true')
       else if (statusFilter !== 'all') params.set('status', statusFilter)
+      if (paymentFilter !== 'all') params.set('paymentStatus', paymentFilter)
       return apiFetch<ListResponse<Order>>(`/api/v1/orders?${params}`, { token })
     },
     enabled: !!token,
@@ -174,6 +194,20 @@ export default function OrderListPage() {
             </button>
           ))}
         </div>
+        {/* Mobile payment filter */}
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 mt-1.5">
+          {paymentFilters.map((f) => (
+            <button
+              key={f.value}
+              onClick={() => handlePaymentFilterChange(f.value)}
+              className={`text-xs px-3 py-1.5 rounded-full whitespace-nowrap font-medium transition-colors ${
+                paymentFilter === f.value ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       </header>
 
       {/* Desktop header */}
@@ -196,6 +230,22 @@ export default function OrderListPage() {
                   {f.count}
                 </span>
               )}
+            </button>
+          ))}
+        </div>
+        {/* Desktop payment filter */}
+        <div className="flex gap-1.5 border-l border-gray-200 pl-3">
+          {paymentFilters.map((f) => (
+            <button
+              key={f.value}
+              onClick={() => handlePaymentFilterChange(f.value)}
+              className={`text-sm px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                paymentFilter === f.value
+                  ? 'bg-amber-500 text-white'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              {f.label}
             </button>
           ))}
         </div>

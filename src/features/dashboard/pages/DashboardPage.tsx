@@ -275,14 +275,20 @@ export default function DashboardPage() {
             {/* Total paid vs unpaid */}
             {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <button
+                  onClick={() => navigate('/orders?paymentFilter=paid')}
+                  className="bg-white rounded-xl border border-gray-200 p-5 text-left hover:border-emerald-300 hover:shadow-sm transition-all"
+                >
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalPaid')}</p>
                   <p className="text-2xl font-bold mt-1.5 text-emerald-600">RM {centsToRm(d.orderBalance.totalPaid)}</p>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                </button>
+                <button
+                  onClick={() => navigate('/orders?paymentFilter=unpaid')}
+                  className="bg-white rounded-xl border border-gray-200 p-5 text-left hover:border-amber-300 hover:shadow-sm transition-all"
+                >
                   <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalOwed')}</p>
                   <p className={`text-2xl font-bold mt-1.5 ${d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'}`}>RM {centsToRm(d.orderBalance.totalOwed)}</p>
-                </div>
+                </button>
               </div>
             )}
 
@@ -690,8 +696,14 @@ function MobileOverview({
       {/* Total paid vs unpaid */}
       {d.orderBalance && (d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
         <div className="grid grid-cols-2 gap-3">
-          <MobileMetricCard label={t('dashboard_totalPaid')} value={`RM ${centsToRm(d.orderBalance.totalPaid)}`} valueClass="text-emerald-600" />
-          <MobileMetricCard label={t('dashboard_totalOwed')} value={`RM ${centsToRm(d.orderBalance.totalOwed)}`} valueClass={d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'} />
+          <button onClick={() => navigate('/orders?paymentFilter=paid')} className="text-left bg-white rounded-2xl border border-gray-100 shadow-card p-4 hover:border-emerald-300 transition-colors">
+            <p className="text-xs text-gray-500">{t('dashboard_totalPaid')}</p>
+            <p className="text-xl font-bold mt-1 text-emerald-600">RM {centsToRm(d.orderBalance.totalPaid)}</p>
+          </button>
+          <button onClick={() => navigate('/orders?paymentFilter=unpaid')} className="text-left bg-white rounded-2xl border border-gray-100 shadow-card p-4 hover:border-amber-300 transition-colors">
+            <p className="text-xs text-gray-500">{t('dashboard_totalOwed')}</p>
+            <p className={`text-xl font-bold mt-1 ${d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'}`}>RM {centsToRm(d.orderBalance.totalOwed)}</p>
+          </button>
         </div>
       )}
 
