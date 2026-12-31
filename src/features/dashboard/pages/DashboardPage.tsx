@@ -65,6 +65,7 @@ type DashboardResponse = {
   values: { readyStockValue: number; rawMaterialValue: number }
   avgCheck: AvgCheck
   targets: DashboardTargets
+  orderBalance: { totalPaid: number; totalOwed: number }
   stock: StockItem[]
   finishedGoods: FinishedGoodsItem[]
   showChecklist: boolean
@@ -82,6 +83,7 @@ const EMPTY_DATA: DashboardResponse = {
   values: { readyStockValue: 0, rawMaterialValue: 0 },
   avgCheck: { perOrder: null, perCover: null, monthlyOrderCount: 0, monthlyCoversTotal: 0 },
   targets: { salesDaily: null, salesMonthly: null, purchasesDaily: null, purchasesMonthly: null, avgCheck: null },
+  orderBalance: { totalPaid: 0, totalOwed: 0 },
   stock: [],
   finishedGoods: [],
   showChecklist: false,
@@ -290,6 +292,20 @@ export default function DashboardPage() {
                 <p className="text-2xl font-bold mt-1.5 text-gray-900">{d.monthly.grossMargin.toFixed(1)}%</p>
               </div>
             </div>
+
+            {/* Total paid vs unpaid */}
+            {(d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalPaid')}</p>
+                  <p className="text-2xl font-bold mt-1.5 text-emerald-600">RM {centsToRm(d.orderBalance.totalPaid)}</p>
+                </div>
+                <div className="bg-white rounded-xl border border-gray-200 p-5">
+                  <p className="text-xs text-gray-500 font-medium">{t('dashboard_totalOwed')}</p>
+                  <p className={`text-2xl font-bold mt-1.5 ${d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'}`}>RM {centsToRm(d.orderBalance.totalOwed)}</p>
+                </div>
+              </div>
+            )}
 
             {/* Row 2b: Average Check */}
             {canUseFeature('dashboard.avg_check') && (
@@ -680,6 +696,14 @@ function MobileOverview({
         </MobileMetricCard>
         <MobileMetricCard label={t('dashboard_margin')} value={`${d.monthly.grossMargin.toFixed(1)}%`} />
       </div>
+
+      {/* Total paid vs unpaid */}
+      {(d.orderBalance.totalPaid > 0 || d.orderBalance.totalOwed > 0) && (
+        <div className="grid grid-cols-2 gap-3">
+          <MobileMetricCard label={t('dashboard_totalPaid')} value={`RM ${centsToRm(d.orderBalance.totalPaid)}`} valueClass="text-emerald-600" />
+          <MobileMetricCard label={t('dashboard_totalOwed')} value={`RM ${centsToRm(d.orderBalance.totalOwed)}`} valueClass={d.orderBalance.totalOwed > 0 ? 'text-amber-600' : 'text-gray-900'} />
+        </div>
+      )}
 
       {/* Stock values */}
       {canUseFeature('dashboard.stock_values') && (
