@@ -224,7 +224,7 @@ export default function PurchaseDetailPage() {
             disabled={submitting}
             className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 hover:bg-brand-600 transition-colors"
           >
-            {submitting ? t('common_saving') : t('purchases_submitButton')}
+            {submitting ? t('common_saving') : canTrackMaterials ? t('purchases_submitButton') : t('purchases_recordButton')}
           </button>
         )}
         <button
