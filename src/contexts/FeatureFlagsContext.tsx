@@ -60,9 +60,12 @@ const DEFAULT_CTX: ContextValue = {
   features: {},
   subscriptionEndsAt: null,
   loading: true,
-  isAccessible: () => true,
+  // Deny access until real flags load — ModuleGate shows a skeleton during loading,
+  // and these defaults ensure no feature-gated UI appears before the plan is confirmed.
+  // isLocked stays false so nav components hide items rather than flash a locked state.
+  isAccessible: () => false,
   isLocked: () => false,
-  canUseFeature: () => true,
+  canUseFeature: () => false,
   isNameOnly: () => true,
   isProductRecords: () => false,
 }
@@ -128,19 +131,26 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
   const subscriptionEndsAt = data?.subscriptionEndsAt ?? null
 
   function isAccessible(key: string) {
+    // Deny access until real plan data arrives — nav components read this too,
+    // not only ModuleGate, so we must not grant access based on placeholder defaults.
+    if (isPending) return false
     const mod = modules.find((m) => m.key === key)
     return mod?.accessible ?? false
   }
 
   function isLocked(key: string) {
+    // Return false during loading so nav items that check (!isAccessible && !isLocked)
+    // evaluate to hidden rather than briefly showing a locked/billing-redirect state.
+    if (isPending) return false
     const mod = modules.find((m) => m.key === key)
     if (!mod) return false
     return mod.flagEnabled && !mod.tierAccessible
   }
 
   function canUseFeature(featureKey: string) {
-    // During loading, default to true so UI doesn't flicker hidden
-    if (isPending) return true
+    // Deny during loading — gates resolve once the real plan arrives.
+    // ModuleGate shows a skeleton, so pages won't call this while isPending.
+    if (isPending) return false
     return features[featureKey] ?? false
   }
 
