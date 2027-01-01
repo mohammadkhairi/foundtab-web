@@ -315,52 +315,40 @@ export default function OrderDetailPage() {
 
   const paymentSection = (
     <div className="border-t border-gray-100 pt-3 space-y-2">
-      {/* Payment history */}
-      {payments.length > 0 ? (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{t('orders_paymentHistory')}</p>
-          {payments.map((p) => (
+      {/* Payment timeline — always shown */}
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{t('orders_paymentHistory')}</p>
+        {payments.length > 0 ? (
+          payments.map((p) => (
             <div key={p.id} className="flex items-start justify-between text-sm gap-2">
               <div>
                 <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(p.amount)}</p>
                 <p className="text-xs text-gray-400">{formatDate(p.paidAt)}{p.paymentMethod ? ` · ${PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}` : ''}</p>
               </div>
             </div>
-          ))}
+          ))
+        ) : (order.amountPaid !== null && order.amountPaid > 0) ? (
+          // Legacy flat amountPaid — show as a single entry
+          <div className="flex items-start justify-between text-sm gap-2">
+            <div>
+              <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(order.amountPaid)}</p>
+              {order.paymentMethod && <p className="text-xs text-gray-400">{PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}</p>}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-400 italic">{t('orders_noPaymentsYet')}</p>
+        )}
+        {balance !== null && (
           <div className="flex justify-between text-sm pt-1 border-t border-gray-100">
             <p className="text-gray-500">{isFullyPaid ? t('orders_paidInFull') : t('orders_remainingBalance')}</p>
             <p className={`font-semibold tabular-nums ${isFullyPaid ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {isFullyPaid ? '' : `RM ${formatRm(balance!)}`}
+              {isFullyPaid ? t('orders_paidInFull') : `RM ${formatRm(balance)}`}
             </p>
           </div>
-        </div>
-      ) : (order.amountPaid !== null || order.paymentMethod || balance !== null) ? (
-        // Legacy: no payment records yet, show the flat amountPaid from order
-        <div className="space-y-1">
-          {order.amountPaid !== null && (
-            <div className="flex justify-between text-sm">
-              <p className="text-gray-500">{t('orders_amountPaid')}</p>
-              <p className="text-gray-900 font-medium tabular-nums">RM {centsToRm(order.amountPaid)}</p>
-            </div>
-          )}
-          {order.paymentMethod && (
-            <div className="flex justify-between text-sm">
-              <p className="text-gray-500">{t('orders_payment')}</p>
-              <p className="text-gray-900 font-medium">{PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}</p>
-            </div>
-          )}
-          {balance !== null && (
-            <div className="flex justify-between text-sm">
-              <p className="text-gray-500">{t('orders_balance')}</p>
-              <p className={`font-semibold tabular-nums ${balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                {balance > 0 ? `RM ${formatRm(balance)}` : t('orders_paidInFull')}
-              </p>
-            </div>
-          )}
-        </div>
-      ) : null}
+        )}
+      </div>
 
-      {/* Payment history button — only when payment records exist */}
+      {/* Payment history modal button — only when payment records exist */}
       {payments.length > 0 && (
         <button
           onClick={() => setShowPaymentHistory(true)}
