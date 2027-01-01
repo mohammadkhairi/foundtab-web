@@ -205,7 +205,14 @@ export default function OcrReviewPage() {
     setRoundingEnabled(draft.roundingEnabled ?? (parseFloat(draft.fields.roundingAdjustment || '0') !== 0))
   }
 
+  function isFirstSkip(items: ReviewItem[], targetIdx: number): boolean {
+    const target = items[targetIdx]
+    if (!target || target.skipped) return false
+    return items.every((r, i) => r.deleted || isFeeItem(r.itemName) || i === targetIdx || !r.skipped)
+  }
+
   function toggleSimpleItem(globalIdx: number) {
+    if (isFirstSkip(reviewItems, globalIdx)) setRoundingEnabled(false)
     setReviewItems((prev) =>
       prev.map((r, i) => (i === globalIdx ? { ...r, skipped: !r.skipped } : r)),
     )
@@ -317,6 +324,7 @@ export default function OcrReviewPage() {
     const item = unmatchedItems[idx]
     if (!item) return
     const globalIdx = reviewItems.findIndex((r) => r === item)
+    if (isFirstSkip(reviewItems, globalIdx)) setRoundingEnabled(false)
     setReviewItems((prev) =>
       prev.map((r, i) => (i === globalIdx ? { ...r, skipped: true } : r)),
     )
