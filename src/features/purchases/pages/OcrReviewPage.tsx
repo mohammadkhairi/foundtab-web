@@ -99,6 +99,7 @@ export default function OcrReviewPage() {
   const [variantInputs, setVariantInputs] = useState<Record<number, string>>({})
   const [ocrTotal, setOcrTotal] = useState<string>('')
   const [roundingEnabled, setRoundingEnabled] = useState(true)
+  const [confirmingPurchase, setConfirmingPurchase] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [materials, setMaterials] = useState<RawMaterial[]>([])
   const [materialPanelSearch, setMaterialPanelSearch] = useState('')
@@ -1148,12 +1149,22 @@ export default function OcrReviewPage() {
             </div>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <button
-              onClick={() => void handleConfirm()}
-              className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm"
-            >
-              Save purchase
-            </button>
+            {confirmingPurchase ? (
+              <div className="space-y-2">
+                <p className="text-sm text-center text-gray-700 font-medium">Save this purchase?</p>
+                <div className="flex gap-2">
+                  <button onClick={() => setConfirmingPurchase(false)} className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl text-sm">Cancel</button>
+                  <button onClick={() => void handleConfirm()} className="flex-1 bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm">Yes, save</button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmingPurchase(true)}
+                className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm"
+              >
+                Save purchase
+              </button>
+            )}
           </div>
         )}
 
@@ -1599,12 +1610,22 @@ export default function OcrReviewPage() {
             </div>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <button
-              onClick={() => void handleConfirm()}
-              className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm"
-            >
-              Yes, all good
-            </button>
+            {confirmingPurchase ? (
+              <div className="space-y-2">
+                <p className="text-sm text-center text-gray-700 font-medium">Save this purchase?</p>
+                <div className="flex gap-2">
+                  <button onClick={() => setConfirmingPurchase(false)} className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl text-sm">Cancel</button>
+                  <button onClick={() => void handleConfirm()} className="flex-1 bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm">Yes, save</button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmingPurchase(true)}
+                className="w-full bg-brand-500 text-white font-semibold py-3 rounded-xl text-sm"
+              >
+                Yes, all good
+              </button>
+            )}
           </div>
         )}
 
