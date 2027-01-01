@@ -70,7 +70,7 @@ export default function PurchaseFormPage() {
     setError(null)
 
     try {
-      await apiFetch('/api/v1/purchases', {
+      const draft = await apiFetch<{ id: string }>('/api/v1/purchases', {
         method: 'POST',
         body: JSON.stringify({
           supplierName: form.supplierName.trim() || undefined,
@@ -86,6 +86,8 @@ export default function PurchaseFormPage() {
         }),
         token: freshToken,
       })
+      // Auto-submit so the purchase appears on the dashboard immediately (DRAFT never reflects)
+      await apiFetch(`/api/v1/purchases/${draft.id}/submit`, { method: 'POST', token: freshToken })
       void queryClient.invalidateQueries({ queryKey: ['purchases'] })
       navigate('/purchases')
     } catch (err) {

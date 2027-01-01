@@ -98,6 +98,8 @@ export default function OcrReviewPage() {
   const [materialPanelSearch, setMaterialPanelSearch] = useState('')
   const [addingManualItem, setAddingManualItem] = useState(false)
   const [manualItem, setManualItem] = useState<ManualItem>({ name: '', materialId: null, quantity: '', unit: '' })
+  const [editingPriceIdx, setEditingPriceIdx] = useState<number | null>(null)
+  const [editingPriceValue, setEditingPriceValue] = useState('')
   const draftSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [pendingDraft, setPendingDraft] = useState<DraftSnapshot | null>(null)
 
@@ -998,7 +1000,43 @@ export default function OcrReviewPage() {
                           </p>
                           <p className={`text-xs mt-0.5 ${included ? 'text-gray-500' : 'text-gray-300'}`}>
                             {item.quantity} {item.unit}
-                            {item.totalPrice !== null && item.totalPrice > 0 ? ` · RM ${formatRm(item.totalPrice)}` : ''}
+                            {item.totalPrice !== null && item.totalPrice > 0 && (
+                              editingPriceIdx === globalIdx ? (
+                                <span className="inline-flex items-center gap-1 ml-1" onClick={(e) => e.stopPropagation()}>
+                                  <span>· RM</span>
+                                  <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    step="0.01"
+                                    min="0"
+                                    value={editingPriceValue}
+                                    autoFocus
+                                    onChange={(e) => setEditingPriceValue(e.target.value)}
+                                    onBlur={() => {
+                                      const val = parseFloat(editingPriceValue)
+                                      if (!isNaN(val) && val >= 0) {
+                                        setReviewItems((prev) => prev.map((r, i) => i === globalIdx ? { ...r, totalPrice: val } : r))
+                                      }
+                                      setEditingPriceIdx(null)
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                                      if (e.key === 'Escape') setEditingPriceIdx(null)
+                                    }}
+                                    className="w-20 border border-brand-400 rounded px-1.5 py-0.5 text-xs text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+                                  />
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setEditingPriceIdx(globalIdx); setEditingPriceValue(String(item.totalPrice)) }}
+                                  className="ml-1 underline decoration-dashed underline-offset-2 hover:text-brand-600 transition-colors"
+                                  title="Tap to correct price"
+                                >
+                                  · RM {formatRm(item.totalPrice)}
+                                </button>
+                              )
+                            )}
                           </p>
                         </div>
                       </button>
