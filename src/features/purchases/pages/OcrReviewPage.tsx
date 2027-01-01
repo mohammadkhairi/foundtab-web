@@ -47,6 +47,7 @@ type DraftSnapshot = {
   reviewIdx: number
   rejectedSuggestions: number[]
   trackingIdx: number | null
+  roundingEnabled?: boolean
 }
 
 const FEE_KEYWORDS = ['gst', 'sst', 'service charge', 'discount', 'rounding', 'fee', 'tax', 'charge']
@@ -96,6 +97,8 @@ export default function OcrReviewPage() {
   const [editingUnitQty, setEditingUnitQty] = useState<string>('')
   const [splittingIdx, setSplittingIdx] = useState<number | null>(null)
   const [variantInputs, setVariantInputs] = useState<Record<number, string>>({})
+  const [ocrTotal, setOcrTotal] = useState<string>('')
+  const [roundingEnabled, setRoundingEnabled] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [materials, setMaterials] = useState<RawMaterial[]>([])
   const [materialPanelSearch, setMaterialPanelSearch] = useState('')
@@ -141,21 +144,26 @@ export default function OcrReviewPage() {
         reviewIdx,
         rejectedSuggestions: [...rejectedSuggestions],
         trackingIdx,
+        roundingEnabled,
       }, tok)
     })
-  }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, saveDraftToDb])
+  }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, roundingEnabled, saveDraftToDb])
 
-  // Keep totalAmount in sync with items + rounding — recalculate when items or rounding change
-  useEffect(() => {
-    const itemsTotal = reviewItems
+  const subtotal = useMemo(
+    () => reviewItems
       .filter((i) => !i.skipped && !isFeeItem(i.itemName))
-      .reduce((sum, i) => sum + (i.totalPrice ?? 0), 0)
-    const rounding = parseFloat(fields.roundingAdjustment) || 0
-    const total = itemsTotal + rounding
+      .reduce((sum, i) => sum + (i.totalPrice ?? 0), 0),
+    [reviewItems],
+  )
+
+  // Keep totalAmount in sync — recalculate when items, rounding, or toggle change
+  useEffect(() => {
+    const rounding = roundingEnabled ? (parseFloat(fields.roundingAdjustment) || 0) : 0
+    const total = subtotal + rounding
     if (total > 0) {
       setFields((prev) => ({ ...prev, totalAmount: total.toFixed(2) }))
     }
-  }, [reviewItems, fields.roundingAdjustment])
+  }, [subtotal, roundingEnabled, fields.roundingAdjustment])
 
   // Derived item categories
   const feeItems = reviewItems.filter((i) => isFeeItem(i.itemName))
@@ -179,6 +187,8 @@ export default function OcrReviewPage() {
     setPendingDraft(null)
     setPhase('upload')
     setFields({ supplierName: '', receiptDate: '', totalAmount: '', roundingAdjustment: '' })
+    setOcrTotal('')
+    setRoundingEnabled(true)
     setReviewItems([])
     setReviewIdx(0)
     setRejectedSuggestions(new Set())
@@ -192,6 +202,7 @@ export default function OcrReviewPage() {
     setReviewIdx(draft.reviewIdx ?? 0)
     setRejectedSuggestions(new Set(draft.rejectedSuggestions ?? []))
     setTrackingIdx(draft.trackingIdx ?? null)
+    setRoundingEnabled(draft.roundingEnabled ?? (parseFloat(draft.fields.roundingAdjustment || '0') !== 0))
   }
 
   function toggleSimpleItem(globalIdx: number) {
@@ -222,6 +233,8 @@ export default function OcrReviewPage() {
         totalAmount: result.totalAmount !== null ? String(result.totalAmount) : '',
         roundingAdjustment: result.roundingAdjustment !== null ? String(result.roundingAdjustment) : '',
       })
+      setOcrTotal(result.totalAmount !== null ? result.totalAmount.toFixed(2) : '')
+      setRoundingEnabled(result.roundingAdjustment !== null && result.roundingAdjustment !== 0)
       const memory = preferences.receiptNameMappings
       const supplierKey = result.supplierName?.toLowerCase() ?? ''
       const mapped = result.items.map((item): ReviewItem => {
@@ -503,8 +516,8 @@ export default function OcrReviewPage() {
     const parsedTotal = fields.totalAmount !== '' ? parseFloat(fields.totalAmount) : NaN
     const totalAmount = !isNaN(parsedTotal) && parsedTotal >= 0 ? Math.round(parsedTotal * 100) : undefined
 
-    const parsedRounding = fields.roundingAdjustment !== '' ? parseFloat(fields.roundingAdjustment) : NaN
-    const roundingAdjustment = !isNaN(parsedRounding) ? Math.round(parsedRounding * 100) : undefined
+    const parsedRounding = roundingEnabled && fields.roundingAdjustment !== '' ? parseFloat(fields.roundingAdjustment) : 0
+    const roundingAdjustment = parsedRounding !== 0 ? Math.round(parsedRounding * 100) : undefined
 
     try {
       const draft = await apiFetch<{ id: string }>('/api/v1/purchases', {
@@ -698,13 +711,30 @@ export default function OcrReviewPage() {
                 <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_date')}</label>
                 <input type="date" value={fields.receiptDate} onChange={updateField('receiptDate')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
-                <input type="number" inputMode="decimal" min="0" step="0.01" value={fields.totalAmount} onChange={updateField('totalAmount')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Rounding Adj. (RM)</label>
-                <input type="number" inputMode="decimal" step="0.01" value={fields.roundingAdjustment} onChange={updateField('roundingAdjustment')} placeholder="0.00" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <div className="border-t border-gray-100 pt-3 space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Subtotal</span>
+                  <span className="font-medium text-gray-900 tabular-nums">RM {subtotal.toFixed(2)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-500">Rounding adjustment</span>
+                  <button
+                    type="button"
+                    onClick={() => setRoundingEnabled((e) => !e)}
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${roundingEnabled ? 'bg-brand-500' : 'bg-gray-200'}`}
+                    aria-label="Toggle rounding"
+                  >
+                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${roundingEnabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+                {roundingEnabled && (
+                  <input type="number" inputMode="decimal" step="0.01" value={fields.roundingAdjustment} onChange={updateField('roundingAdjustment')} placeholder="0.00" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                )}
+                <div className="flex justify-between text-sm font-semibold border-t border-gray-100 pt-2">
+                  <span className="text-gray-900">Total</span>
+                  <span className="text-gray-900 tabular-nums">RM {fields.totalAmount || subtotal.toFixed(2)}</span>
+                </div>
+                {ocrTotal && <p className="text-[11px] text-gray-400">OCR read: RM {ocrTotal}</p>}
               </div>
             </div>
 
@@ -969,29 +999,38 @@ export default function OcrReviewPage() {
                   <p className="text-[11px] text-amber-600 mt-1">Date not found — will save as today</p>
                 )}
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={fields.totalAmount}
-                  onChange={updateField('totalAmount')}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Rounding Adj. (RM)</label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="0.01"
-                  value={fields.roundingAdjustment}
-                  onChange={updateField('roundingAdjustment')}
-                  placeholder="0.00"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
+              <div className="border-t border-gray-100 pt-3 space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Subtotal</span>
+                  <span className="font-medium text-gray-900 tabular-nums">RM {subtotal.toFixed(2)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-500">Rounding adjustment</span>
+                  <button
+                    type="button"
+                    onClick={() => setRoundingEnabled((e) => !e)}
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${roundingEnabled ? 'bg-brand-500' : 'bg-gray-200'}`}
+                    aria-label="Toggle rounding"
+                  >
+                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${roundingEnabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+                {roundingEnabled && (
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    value={fields.roundingAdjustment}
+                    onChange={updateField('roundingAdjustment')}
+                    placeholder="0.00"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                )}
+                <div className="flex justify-between text-sm font-semibold border-t border-gray-100 pt-2">
+                  <span className="text-gray-900">Total</span>
+                  <span className="text-gray-900 tabular-nums">RM {fields.totalAmount || subtotal.toFixed(2)}</span>
+                </div>
+                {ocrTotal && <p className="text-[11px] text-gray-400">OCR read: RM {ocrTotal}</p>}
               </div>
             </div>
 
@@ -1075,6 +1114,28 @@ export default function OcrReviewPage() {
                     {feeItems.length} fee{feeItems.length !== 1 ? 's' : ''}/tax item{feeItems.length !== 1 ? 's' : ''} — excluded automatically
                   </p>
                 </div>
+              )}
+            </div>
+
+            {/* Totals confirmation */}
+            <div className="bg-gray-50 rounded-xl border border-gray-100 p-3 space-y-1.5">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Confirm before saving</p>
+              <div className="flex justify-between text-sm text-gray-600">
+                <span>Subtotal</span>
+                <span className="tabular-nums">RM {subtotal.toFixed(2)}</span>
+              </div>
+              {roundingEnabled && parseFloat(fields.roundingAdjustment || '0') !== 0 && (
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>Rounding</span>
+                  <span className="tabular-nums">+ RM {parseFloat(fields.roundingAdjustment).toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-bold text-gray-900 border-t border-gray-200 pt-1.5">
+                <span>Total to save</span>
+                <span className="tabular-nums">RM {fields.totalAmount || subtotal.toFixed(2)}</span>
+              </div>
+              {ocrTotal && fields.totalAmount !== ocrTotal && (
+                <p className="text-[11px] text-amber-600 mt-0.5">OCR read RM {ocrTotal} — differs from total above</p>
               )}
             </div>
 
@@ -1506,6 +1567,28 @@ export default function OcrReviewPage() {
                 + Add item manually
               </button>
             )}
+
+            {/* Totals confirmation */}
+            <div className="bg-gray-50 rounded-xl border border-gray-100 p-3 space-y-1.5">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Confirm before saving</p>
+              <div className="flex justify-between text-sm text-gray-600">
+                <span>Subtotal</span>
+                <span className="tabular-nums">RM {subtotal.toFixed(2)}</span>
+              </div>
+              {roundingEnabled && parseFloat(fields.roundingAdjustment || '0') !== 0 && (
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>Rounding</span>
+                  <span className="tabular-nums">+ RM {parseFloat(fields.roundingAdjustment).toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-bold text-gray-900 border-t border-gray-200 pt-1.5">
+                <span>Total to save</span>
+                <span className="tabular-nums">RM {fields.totalAmount || subtotal.toFixed(2)}</span>
+              </div>
+              {ocrTotal && fields.totalAmount !== ocrTotal && (
+                <p className="text-[11px] text-amber-600 mt-0.5">OCR read RM {ocrTotal} — differs from total above</p>
+              )}
+            </div>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
