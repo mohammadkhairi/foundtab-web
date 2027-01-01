@@ -984,65 +984,64 @@ export default function OcrReviewPage() {
                   if (isFeeItem(item.itemName)) return null
                   const included = !item.skipped
                   return (
-                    <li key={globalIdx}>
+                    <li key={globalIdx} className="flex items-center gap-3 px-4 py-3">
                       <button
                         type="button"
                         onClick={() => toggleSimpleItem(globalIdx)}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors"
+                        aria-label={included ? 'Exclude item' : 'Include item'}
+                        className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-colors ${included ? 'bg-brand-500 border-brand-500' : 'bg-white border-gray-300'}`}
                       >
-                        <div className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${included ? 'bg-brand-500 border-brand-500' : 'bg-white border-gray-300'}`}>
-                          {included && (
-                            <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-medium ${included ? 'text-gray-900' : 'text-gray-400 line-through'}`}>
-                            {item.itemName}
-                          </p>
-                          <p className={`text-xs mt-0.5 ${included ? 'text-gray-500' : 'text-gray-300'}`}>
-                            {item.quantity} {item.unit}
-                            {item.totalPrice !== null && item.totalPrice > 0 && (
-                              editingPriceIdx === globalIdx ? (
-                                <span className="inline-flex items-center gap-1 ml-1" onClick={(e) => e.stopPropagation()}>
-                                  <span>· RM</span>
-                                  <input
-                                    type="number"
-                                    inputMode="decimal"
-                                    step="0.01"
-                                    min="0"
-                                    value={editingPriceValue}
-                                    autoFocus
-                                    onChange={(e) => setEditingPriceValue(e.target.value)}
-                                    onBlur={() => {
-                                      const val = parseFloat(editingPriceValue)
-                                      if (!isNaN(val) && val >= 0) {
-                                        setReviewItems((prev) => prev.map((r, i) => i === globalIdx ? { ...r, totalPrice: val } : r))
-                                      }
-                                      setEditingPriceIdx(null)
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-                                      if (e.key === 'Escape') setEditingPriceIdx(null)
-                                    }}
-                                    className="w-20 border border-brand-400 rounded px-1.5 py-0.5 text-xs text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
-                                  />
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); setEditingPriceIdx(globalIdx); setEditingPriceValue(String(item.totalPrice)) }}
-                                  className="ml-1 underline decoration-dashed underline-offset-2 hover:text-brand-600 transition-colors"
-                                  title="Tap to correct price"
-                                >
-                                  · RM {formatRm(item.totalPrice)}
-                                </button>
-                              )
-                            )}
-                          </p>
-                        </div>
+                        {included && (
+                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
                       </button>
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm font-medium ${included ? 'text-gray-900' : 'text-gray-400 line-through'}`}>
+                          {item.itemName}
+                        </p>
+                        <p className={`text-xs mt-0.5 ${included ? 'text-gray-500' : 'text-gray-300'}`}>
+                          {item.quantity} {item.unit}
+                          {item.totalPrice !== null && item.totalPrice > 0 && (
+                            editingPriceIdx === globalIdx ? (
+                              <span className="inline-flex items-center gap-1 ml-1">
+                                <span>· RM</span>
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  step="0.01"
+                                  min="0"
+                                  value={editingPriceValue}
+                                  autoFocus
+                                  onChange={(e) => setEditingPriceValue(e.target.value)}
+                                  onBlur={() => {
+                                    const val = parseFloat(editingPriceValue)
+                                    if (!isNaN(val) && val >= 0) {
+                                      setReviewItems((prev) => prev.map((r, i) => i === globalIdx ? { ...r, totalPrice: val } : r))
+                                    }
+                                    setEditingPriceIdx(null)
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                                    if (e.key === 'Escape') setEditingPriceIdx(null)
+                                  }}
+                                  className="w-20 border border-brand-400 rounded px-1.5 py-0.5 text-xs text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+                                />
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => { setEditingPriceIdx(globalIdx); setEditingPriceValue(String(item.totalPrice)) }}
+                                className="ml-1 underline decoration-dashed underline-offset-2 hover:text-brand-600 transition-colors"
+                                title="Tap to correct price"
+                              >
+                                · RM {formatRm(item.totalPrice)}
+                              </button>
+                            )
+                          )}
+                        </p>
+                      </div>
                     </li>
                   )
                 })}
