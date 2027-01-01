@@ -37,7 +37,7 @@ type ReviewItem = OcrItem & {
   splits: SplitItem[]
 }
 
-type FieldState = { supplierName: string; receiptDate: string; totalAmount: string }
+type FieldState = { supplierName: string; receiptDate: string; totalAmount: string; roundingAdjustment: string }
 type Phase = 'upload' | 'summary' | 'review' | 'confirm' | 'saving'
 
 type DraftSnapshot = {
@@ -86,7 +86,7 @@ export default function OcrReviewPage() {
 
   const [phase, setPhase] = useState<Phase>('upload')
   const [uploading, setUploading] = useState(false)
-  const [fields, setFields] = useState<FieldState>({ supplierName: '', receiptDate: '', totalAmount: '' })
+  const [fields, setFields] = useState<FieldState>({ supplierName: '', receiptDate: '', totalAmount: '', roundingAdjustment: '' })
   const [reviewItems, setReviewItems] = useState<ReviewItem[]>([])
   const [reviewIdx, setReviewIdx] = useState(0)
   const [rejectedSuggestions, setRejectedSuggestions] = useState<Set<number>>(new Set())
@@ -145,15 +145,17 @@ export default function OcrReviewPage() {
     })
   }, [phase, fields, reviewItems, reviewIdx, rejectedSuggestions, trackingIdx, saveDraftToDb])
 
-  // Keep totalAmount in sync with items — recalculate whenever items are added, removed, or changed
+  // Keep totalAmount in sync with items + rounding — recalculate when items or rounding change
   useEffect(() => {
-    const total = reviewItems
+    const itemsTotal = reviewItems
       .filter((i) => !i.skipped && !isFeeItem(i.itemName))
       .reduce((sum, i) => sum + (i.totalPrice ?? 0), 0)
+    const rounding = parseFloat(fields.roundingAdjustment) || 0
+    const total = itemsTotal + rounding
     if (total > 0) {
       setFields((prev) => ({ ...prev, totalAmount: total.toFixed(2) }))
     }
-  }, [reviewItems])
+  }, [reviewItems, fields.roundingAdjustment])
 
   // Derived item categories
   const feeItems = reviewItems.filter((i) => isFeeItem(i.itemName))
@@ -176,7 +178,7 @@ export default function OcrReviewPage() {
     })
     setPendingDraft(null)
     setPhase('upload')
-    setFields({ supplierName: '', receiptDate: '', totalAmount: '' })
+    setFields({ supplierName: '', receiptDate: '', totalAmount: '', roundingAdjustment: '' })
     setReviewItems([])
     setReviewIdx(0)
     setRejectedSuggestions(new Set())
@@ -209,7 +211,7 @@ export default function OcrReviewPage() {
     const formData = new FormData()
     formData.append('file', file)
     try {
-      const result = await apiFetch<{ supplierName: string | null; receiptDate: string | null; totalAmount: number | null; items: OcrItem[] }>('/api/v1/uploads/receipt-ocr', {
+      const result = await apiFetch<{ supplierName: string | null; receiptDate: string | null; totalAmount: number | null; roundingAdjustment: number | null; items: OcrItem[] }>('/api/v1/uploads/receipt-ocr', {
         method: 'POST',
         body: formData,
         token: freshToken,
@@ -218,6 +220,7 @@ export default function OcrReviewPage() {
         supplierName: result.supplierName ?? '',
         receiptDate: result.receiptDate ?? '',
         totalAmount: result.totalAmount !== null ? String(result.totalAmount) : '',
+        roundingAdjustment: result.roundingAdjustment !== null ? String(result.roundingAdjustment) : '',
       })
       const memory = preferences.receiptNameMappings
       const supplierKey = result.supplierName?.toLowerCase() ?? ''
@@ -500,6 +503,9 @@ export default function OcrReviewPage() {
     const parsedTotal = fields.totalAmount !== '' ? parseFloat(fields.totalAmount) : NaN
     const totalAmount = !isNaN(parsedTotal) && parsedTotal >= 0 ? Math.round(parsedTotal * 100) : undefined
 
+    const parsedRounding = fields.roundingAdjustment !== '' ? parseFloat(fields.roundingAdjustment) : NaN
+    const roundingAdjustment = !isNaN(parsedRounding) ? Math.round(parsedRounding * 100) : undefined
+
     try {
       const draft = await apiFetch<{ id: string }>('/api/v1/purchases', {
         method: 'POST',
@@ -507,6 +513,7 @@ export default function OcrReviewPage() {
           supplierName: fields.supplierName.trim() || undefined,
           receiptDate,
           totalAmount,
+          roundingAdjustment,
           items: payloadItems,
         }),
         token: freshToken,
@@ -694,6 +701,10 @@ export default function OcrReviewPage() {
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">{t('purchases_totalAmount')} (RM)</label>
                 <input type="number" inputMode="decimal" min="0" step="0.01" value={fields.totalAmount} onChange={updateField('totalAmount')} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Rounding Adj. (RM)</label>
+                <input type="number" inputMode="decimal" step="0.01" value={fields.roundingAdjustment} onChange={updateField('roundingAdjustment')} placeholder="0.00" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
             </div>
 
@@ -967,6 +978,18 @@ export default function OcrReviewPage() {
                   step="0.01"
                   value={fields.totalAmount}
                   onChange={updateField('totalAmount')}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Rounding Adj. (RM)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  value={fields.roundingAdjustment}
+                  onChange={updateField('roundingAdjustment')}
+                  placeholder="0.00"
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
