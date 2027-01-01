@@ -196,6 +196,20 @@ export default function OcrReviewPage() {
     setTrackingIdx(null)
   }
 
+  async function saveAndExit() {
+    const tok = await refreshToken()
+    if (tok) {
+      try {
+        await apiFetch('/api/v1/purchases/ocr-draft', {
+          method: 'PUT',
+          body: JSON.stringify({ phase, fields, reviewItems, reviewIdx, rejectedSuggestions: [...rejectedSuggestions], trackingIdx, roundingEnabled }),
+          token: tok,
+        })
+      } catch { /* auto-save debounce likely already covered it */ }
+    }
+    navigate('/purchases')
+  }
+
   function applyDraft(draft: DraftSnapshot) {
     setPhase(draft.phase)
     setFields(draft.fields)
@@ -616,9 +630,14 @@ export default function OcrReviewPage() {
           {backButton}
           <h1 className="text-base font-semibold text-gray-900 flex-1">{t('purchases_scan')}</h1>
           {phase !== 'upload' && phase !== 'saving' && (
-            <button onClick={discardDraft} className="text-xs text-gray-400 hover:text-red-500 transition-colors">
-              Discard
-            </button>
+            <div className="flex items-center gap-3">
+              <button onClick={() => void saveAndExit()} className="text-xs text-brand-600 font-medium">
+                Save & exit
+              </button>
+              <button onClick={discardDraft} className="text-xs text-gray-400 hover:text-red-500 transition-colors">
+                Discard
+              </button>
+            </div>
           )}
         </div>
       </header>
@@ -627,9 +646,14 @@ export default function OcrReviewPage() {
         {backButton}
         <h1 className="text-base font-semibold text-gray-900 flex-1">{t('purchases_scan')}</h1>
         {phase !== 'upload' && phase !== 'saving' && (
-          <button onClick={discardDraft} className="text-sm text-gray-400 hover:text-red-500 transition-colors">
-            Discard draft
-          </button>
+          <div className="flex items-center gap-4">
+            <button onClick={() => void saveAndExit()} className="text-sm text-brand-600 font-medium hover:text-brand-700 transition-colors">
+              Save & exit
+            </button>
+            <button onClick={discardDraft} className="text-sm text-gray-400 hover:text-red-500 transition-colors">
+              Discard draft
+            </button>
+          </div>
         )}
       </header>
 
