@@ -41,7 +41,7 @@ export default function PurchaseDetailPage() {
   const { token, refreshToken } = useAuth()
   const t = useT()
   const { formatDate: _formatDate } = useFormatDate()
-  const { canUseFeature, isAccessible } = useFeatureFlags()
+  const { isAccessible } = useFeatureFlags()
   const canTrackMaterials = isAccessible('rawMaterials')
   function formatDate(dateStr: string | null): string {
     if (!dateStr) return '—'
@@ -218,7 +218,7 @@ export default function PurchaseDetailPage() {
 
       {/* Action bar */}
       <div className="fixed bottom-14 left-0 right-0 md:static md:mt-4 md:max-w-4xl md:mx-0 md:px-8 z-30 md:z-auto bg-white border-t border-gray-200 md:border-0 md:bg-transparent p-4 space-y-2 md:pb-8">
-        {isDraft && canUseFeature('purchases.stock_update') && (
+        {isDraft && (
           <button
             onClick={() => void handleSubmit()}
             disabled={submitting}
