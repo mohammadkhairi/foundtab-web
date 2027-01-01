@@ -67,7 +67,10 @@ function fuzzyScore(query: string, target: string): number {
 
 function isFeeItem(itemName: string): boolean {
   const lower = itemName.toLowerCase()
-  return FEE_KEYWORDS.some((kw) => lower.includes(kw))
+  return FEE_KEYWORDS.some((kw) => {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+    return new RegExp(`\\b${escaped}\\b`).test(lower)
+  })
 }
 
 type ManualItem = { name: string; materialId: string | null; quantity: string; unit: string }
