@@ -14,7 +14,7 @@ import type { TranslationKey } from '../../../i18n/translations'
 import { formatQty } from '../../../lib/units'
 import { centsToRm } from '../../../lib/money'
 import { useFeatureFlags } from '../../../contexts/FeatureFlagsContext'
-import { todayMYT } from '../../../lib/date'
+import { todayMYT, monthStartMYT, monthEndMYT } from '../../../lib/date'
 
 const PAGE_SIZE = 10
 
@@ -105,8 +105,8 @@ export default function DashboardPage() {
     enabled: !!token,
   })
 
-  const chartTo = todayMYT()
-  const chartFrom = chartTo.slice(0, 7) + '-01'
+  const chartFrom = monthStartMYT()
+  const chartTo = monthEndMYT()
 
   const { data: chartDays = [] } = useQuery({
     queryKey: ['dashboard-sales-chart', chartFrom, chartTo],
